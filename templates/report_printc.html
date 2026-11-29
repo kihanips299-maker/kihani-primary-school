@@ -158,7 +158,7 @@
     
     .report-card { 
         width: 99% !important;
-        height: 272 !important;
+        height: 265 !important;
         margin-top: 5mm !important;
         margin-left: auto !important;
         margin-right: auto !important;
@@ -228,7 +228,7 @@
     .remarks-section { 
         width: 100% !important;
         padding: 5px 8px !important; 
-        font-size: 11px !important; 
+        font-size: 10px !important; 
         margin-top: 4px !important; 
         margin-bottom: 2px !important;
         border: 1px solid #333333 !important;
@@ -454,7 +454,8 @@
                 </div>
                 
                 <div style="margin-top: 6px; font-weight: bold; color: #1B365D;">
-                    📅 Next Term Begins On: <span style="text-decoration: underline; color: #2f3542;">Monday, September 14, 2026</span>
+                   📅 Next Term Begins On: <span style="text-decoration: underline; color: #2f3542;">{{ next_term_date if next_term_date else 'TBA' }}</span>
+
                 </div>
 
                 <table class="signature-table">
