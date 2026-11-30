@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{{ class_name }} Batch Report Cards</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 12mm 15mm 12mm 15mm;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            color: #000;
+            margin: 0;
+            padding: 0;
+        }
+
+        .report-page {
+            page-break-after: always;
+        }
+
+        .report-page:last-child {
+            page-break-after: avoid;
+        }
+
+        /* Outer Border Box */
+        .card-container {
+            border: 2px solid #1B365D;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+
+        /* School Header */
+        .header {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .school-name {
+            font-size: 16pt;
+            font-weight: bold;
+            color: #1B365D;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .motto {
+            font-size: 9pt;
+            font-weight: bold;
+            color: #D65A31;
+            margin: 2px 0;
+            text-transform: uppercase;
+        }
+
+        .contact-info {
+            font-size: 8pt;
+            color: #333;
+            margin: 2px 0;
+        }
+
+        .report-title {
+            font-size: 11pt;
+            font-weight: bold;
+            color: #1B365D;
+            margin-top: 4px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Student Metadata Table */
+        .student-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+            font-size: 8.5pt;
+        }
+
+        .student-info-table td {
+            padding: 2px 4px;
+            vertical-align: top;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #1B365D;
+        }
+
+        /* Section Exam Tables */
+        .exam-section-header {
+            background-color: #1B365D;
+            color: #FFFFFF;
+            font-size: 8.5pt;
+            font-weight: bold;
+            padding: 4px 6px;
+            margin-top: 6px;
+            margin-bottom: 0;
+            text-transform: uppercase;
+        }
+
+        .marks-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 6px;
+            font-size: 8pt;
+        }
+
+        .marks-table th, .marks-table td {
+            border: 1px solid #777;
+            padding: 3px 4px;
+            text-align: left;
+        }
+
+        .marks-table th {
+            background-color: #f0f3f6;
+            color: #1B365D;
+            font-size: 7.5pt;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .col-center { text-align: center !important; }
+        .col-right { text-align: right !important; }
+
+        .total-row td {
+            font-weight: bold;
+            background-color: #f9f9f9;
+        }
+
+        /* Comments & Signatures */
+        .comments-section {
+            margin-top: 8px;
+            font-size: 8.5pt;
+        }
+
+        .comment-box {
+            margin-bottom: 5px;
+        }
+
+        .comment-label {
+            font-weight: bold;
+            color: #1B365D;
+        }
+
+        .signatures-table {
+            width: 100%;
+            margin-top: 15px;
+            border-collapse: collapse;
+            font-size: 8pt;
+        }
+
+        .signatures-table td {
+            vertical-align: bottom;
+            padding: 0 4px;
+        }
+
+        .sig-line {
+            border-top: 1px dashed #000;
+            margin-top: 25px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 8pt;
+        }
+
+        .footer-stamp-table {
+            width: 100%;
+            margin-top: 10px;
+            border-collapse: collapse;
+            font-size: 7pt;
+            color: #666;
+        }
+
+        .footer-stamp-table td {
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+
+{% set report_items = bulk_data if bulk_data else batch_reports %}
+{% for item in report_items %}
+<div class="report-page">
+    <div class="card-container">
+
+        <!-- Header -->
+        <div class="header">
+            <h1 class="school-name">KIHANI PRIMARY SCHOOL</h1>
+            <div class="motto">EDUCATION IS WEALTH</div>
+            <div class="contact-info">Kitembeya Village, Kikyenkye Sub-County | P.O. Box 229, Ibanda, Uganda</div>
+            <div class="contact-info">0741659188 / 0775786494 | kihanips299@gmail.com</div>
+            <div class="report-title">STUDENT REPORT CARD {{ item.student.current_term if item.student.current_term else current_term }} {{ current_year }}</div>
+        </div>
+
+        <!-- Student Info -->
+        <table class="student-info-table">
+            <tr>
+                <td width="50%"><span class="info-label">PUPIL'S NAME:</span> {{ item.student.name }}</td>
+                <td width="50%"><span class="info-label">GENDER:</span> {{ item.student.gender if item.student.gender else 'Male' }}</td>
+            </tr>
+            <tr>
+                <td><span class="info-label">CLASS:</span> {{ class_name }}</td>
+                <td><span class="info-label">YEAR:</span> {{ current_year }}</td>
+            </tr>
+            <tr>
+                <td><span class="info-label">ADMISSION NO:</span> {{ item.student.admission_no }}</td>
+                <td><span class="info-label">TERM:</span> {{ current_term }}</td>
+            </tr>
+        </table>
+
+        {% set exam_types = ['BOT', 'MOT', 'EOT'] %}
+        {% set exam_names = {'BOT': 'BEGINNING OF TERM (BOT) EXAMINATIONS', 'MOT': 'MID-TERM (MOT) EXAMINATIONS', 'EOT': 'END OF TERM (EOT) EXAMINATIONS'} %}
+
+        {% for ex in exam_types %}
+        <div class="exam-section-header">{{ exam_names[ex] }}</div>
+        <table class="marks-table">
+            <thead>
+                <tr>
+                    <th width="28%">SUBJECTS</th>
+                    <th width="10%" class="col-center">Full Marks</th>
+                    <th width="12%" class="col-center">Mark Obtained</th>
+                    <th width="8%" class="col-center">Agg</th>
+                    <th width="32%">SUBJECT TEACHER'S REMARKS</th>
+                    <th width="10%" class="col-center">INITIAL</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set term_data = item.report_cards[ex] if item.report_cards else none %}
+                {% set term_marks = term_data.marks if term_data else none %}
+
+                {% for sub in subjects %}
+                    {% set m = term_marks[sub] if term_marks and sub in term_marks else none %}
+                    {% set raw_score = m.score if m and m.score is defined else none %}
+                    {% set has_score = raw_score is not none and raw_score != '' and raw_score != '-' %}
+                    <tr>
+                        <td>{{ sub }}</td>
+                        <td class="col-center">100</td>
+                        <td class="col-center">{{ raw_score if has_score else '' }}</td>
+                        <td class="col-center">{{ m.agg if m and m.agg is defined and m.agg != '-' else '' }}</td>
+                        <td>
+                            {% if has_score %}
+                                {% set score_val = raw_score | float %}
+                                {% if score_val >= 80 %}Excellent score! Keep it up.
+                                {% elif score_val >= 60 %}A substantial performance, aim higher.
+                                {% elif score_val >= 40 %}Apply yourself to your work. More effort is required.
+                                {% else %}A very poor score. Pay careful attention to your work.
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td class="col-center">{{ item.initials[sub] if item.initials and sub in item.initials else '' }}</td>
+                    </tr>
+                {% endfor %}
+
+                <tr class="total-row">
+                    <td>TOTAL MARKS</td>
+                    <td class="col-center">{{ subjects|length * 100 }}</td>
+                    <td class="col-center">{{ term_data.total_score if term_data and term_data.total_score != '-' else '' }}</td>
+                    <td class="col-center">{{ term_data.total_aggregates if term_data and term_data.total_aggregates != '-' else '' }}</td>
+                    <td colspan="2">
+                        <strong>DIVISION:</strong> {{ term_data.division if term_data else '-' }} &nbsp;|&nbsp;
+                        <strong>POSITION:</strong> {{ term_data.position if term_data else '-' }}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        {% endfor %}
+
+        <!-- Comments Section -->
+        <div class="comments-section">
+            <div class="comment-box">
+                <span class="comment-label">Class Teacher's Comment:</span> {{ item.class_teacher_comment if item.class_teacher_comment else 'Did not attempt any End of Term examination papers. Attendance record needs review.' }}
+            </div>
+            <div class="comment-box">
+                <span class="comment-label">Head Teacher's Comment:</span> {{ item.head_teacher_comment if item.head_teacher_comment else 'No assessment grades recorded for End of Term. Please contact the school office.' }}
+            </div>
+            <div class="comment-box" style="margin-top: 4px;">
+                <span class="comment-label">Next Term Begins On:</span> {{ next_term_date if next_term_date else 'Monday, September 14, 2026' }}
+            </div>
+        </div>
+
+        <!-- Signatures Footer -->
+        <table class="signatures-table">
+            <tr>
+                <td width="45%">
+                    <div class="sig-line">Class Teacher Signature</div>
+                </td>
+                <td width="10%"></td>
+                <td width="45%">
+                    <div class="sig-line">Head Teacher Stamp &amp; Signature</div>
+                </td>
+            </tr>
+        </table>
+
+        <table class="footer-stamp-table">
+            <tr>
+                <td>Printed from Kihani Primary School System</td>
+                <td class="col-right">Date &amp; Time: 2026-11-05</td>
+            </tr>
+        </table>
+
+    </div>
+</div>
+{% endfor %}
+
+</body>
+</html>
