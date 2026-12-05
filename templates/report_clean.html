@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{{ class_name }} Report Cards</title>
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 11pt; padding: 20px; }
+        .card { border: 2px solid #1B365D; padding: 20px; margin-bottom: 30px; page-break-after: always; }
+        h1 { color: #1B365D; text-align: center; font-size: 18pt; margin: 0; }
+        .subtitle { text-align: center; color: #D65A31; font-weight: bold; font-size: 10pt; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 15px; }
+        th, td { border: 1px solid #555; padding: 6px 8px; font-size: 9pt; text-align: left; }
+        th { background-color: #f0f3f6; color: #1B365D; }
+        .center { text-align: center; }
+    </style>
+</head>
+<body>
+
+{% for item in batch_reports %}
+<div class="card">
+    <h1>KIHANI PRIMARY SCHOOL</h1>
+    <div class="subtitle">EDUCATION IS WEALTH</div>
+    
+    <p><strong>Pupil's Name:</strong> {{ item.student.name }} &nbsp;|&nbsp; <strong>Class:</strong> {{ class_name }} &nbsp;|&nbsp; <strong>Admission No:</strong> {{ item.student.admission_no }}</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Subject</th>
+                <th class="center">BOT</th>
+                <th class="center">MOT</th>
+                <th class="center">EOT</th>
+                <th class="center">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in item.marks %}
+            <tr>
+                <td>{{ m.subject }}</td>
+                <td class="center">{{ m.bot }}</td>
+                <td class="center">{{ m.mot }}</td>
+                <td class="center">{{ m.eot }}</td>
+                <td class="center">{{ m.total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <p><strong>Grand Total Score:</strong> {{ item.total_score }}</p>
+</div>
+{% endfor %}
+
+</body>
+</html>

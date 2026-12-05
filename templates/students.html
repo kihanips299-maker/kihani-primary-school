@@ -30,16 +30,34 @@
         .card { 
             background: white; 
             border-radius: 8px; 
-            width: 135px; /* Fits 6 to 8 cards per row depending on screen width */
+            width: 150px; /* Slightly wider to accommodate Edit, Flag/Unflag, and Delete buttons cleanly */
             padding: 10px 8px; 
             text-align: center; 
             box-shadow: 0 2px 6px rgba(0,0,0,0.08); 
             transition: transform 0.2s, box-shadow 0.2s;
             box-sizing: border-box;
+            position: relative;
         }
         .card:hover {
             transform: translateY(-3px);
             box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .card.flagged-card {
+            background: #fff8ee;
+            border: 1px dashed #e67e22;
+            opacity: 0.85;
+        }
+        .flagged-badge {
+            display: inline-block;
+            background: #e67e22;
+            color: white;
+            font-size: 9px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
         .photo-box { 
             width: 60px; 
@@ -73,16 +91,23 @@
         
         .btn { 
             display: inline-block; 
-            padding: 4px 8px; 
-            font-size: 11px; 
+            padding: 4px 6px; 
+            font-size: 10px; 
             text-decoration: none; 
             border-radius: 4px; 
             color: white; 
             margin: 1px; 
             font-weight: bold;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
         }
         .btn-edit { background: #3498db; }
         .btn-edit:hover { background: #2980b9; }
+        .btn-flag { background: #f39c12; }
+        .btn-flag:hover { background: #d68910; }
+        .btn-unflag { background: #27ae60; }
+        .btn-unflag:hover { background: #1e8449; }
         .btn-delete { background: #e74c3c; }
         .btn-delete:hover { background: #c0392b; }
 
@@ -233,6 +258,21 @@
         <h2 style="text-align:center; color: #1B365D; margin-top: 0;">👥 Enrolled Students Directory</h2>
         <p style="text-align:center; margin-bottom: 20px;"><a href="{{ url_for('home') }}" style="color: #3498db; text-decoration: none; font-weight: bold;">← Back to Main Dashboard</a></p>
 
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div style="margin-bottom: 15px;">
+                    {% for category, message in messages %}
+                        <div style="padding: 10px 15px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-bottom: 8px;
+                                    background: {{ '#d4edda' if category == 'success' else ('#fff3cd' if category == 'warning' else '#f8d7da') }};
+                                    color: {{ '#155724' if category == 'success' else ('#856404' if category == 'warning' else '#721c24') }};
+                                    border: 1px solid {{ '#c3e6cb' if category == 'success' else ('#ffeeba' if category == 'warning' else '#f5c6cb') }};">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
         <!-- Search Block -->
         <div style="margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); max-width: 100%; margin-left: auto; margin-right: auto;">
             <form method="GET" action="{{ url_for('students') }}" style="display: flex; gap: 10px; align-items: center;">
@@ -295,31 +335,46 @@
                         {% for student in students %}
                             {% set st_class = student[3] | string | upper | replace('.', '') | replace(' ', '') %}
                             {% set cur_class_norm = current_class | upper | replace('.', '') | replace(' ', '') %}
+                            {% set is_flagged = student['is_flagged'] if 'is_flagged' in student.keys() else 0 %}
                             
                             {% if st_class == cur_class_norm or (cur_class_norm in ['BABY', 'MIDDLE', 'TOP'] and st_class == 'NURSERY') %}
                                 {% set class_has_students.found = true %}
-                                <a href="{{ url_for('student_profile', admission_no=student[1]) }}" style="text-decoration: none; color: inherit;">
-                                    <div class="card" title="Click to view full profile analysis!">
-                                        
-                                        <div class="photo-box">
-                                            {% if student[10] %}
-                                                <img src="{{ url_for('static', filename='photos/' + student[10]) }}" alt="Student Photo">
-                                            {% else %}
-                                                <div style="display: flex; align-items: center; justify-content: center; height: 100%; background: #ddd; border-radius: 50%; color: #555; font-weight: bold; font-size: 10px;">👤 Profile</div>
-                                            {% endif %}
-                                        </div>
+                                <div class="card {{ 'flagged-card' if is_flagged else '' }}" 
+                                     title="Click to view full profile analysis!"
+                                     style="cursor: pointer;"
+                                     onclick="window.location.href='{{ url_for('student_profile', admission_no=student[1]) }}'">
+                                    
+                                    {% if is_flagged %}
+                                        <div class="flagged-badge">🚩 Flagged</div>
+                                    {% endif %}
 
-                                        <h3>{{ student[4] if student[4] else "Unnamed Student" }}</h3>
-                                        
-                                        <p style="color: #2980b9; font-weight: bold;">Code: {{ student[1] }}</p>
-                                        <p>Class: {{ student[3] if student[3] else "No Class" }}</p>
-
-                                        <div style="margin-top: 8px; display: flex; gap: 4px; justify-content: center;" onclick="event.stopPropagation();">
-                                            <a href="{{ url_for('edit_student', id=student[0]) }}?redirect_class={{ current_class }}" class="btn btn-edit">Edit</a>
-                                            <a href="{{ url_for('delete_student', id=student[0]) }}" class="btn btn-delete" onclick="return confirm('Are you sure you want to delete this profile?');">Delete</a>
-                                        </div>
+                                    <div class="photo-box">
+                                        {% if student[10] %}
+                                            <img src="{{ url_for('static', filename='photos/' + student[10]) }}" alt="Student Photo">
+                                        {% else %}
+                                            <div style="display: flex; align-items: center; justify-content: center; height: 100%; background: #ddd; border-radius: 50%; color: #555; font-weight: bold; font-size: 10px;">👤 Profile</div>
+                                        {% endif %}
                                     </div>
-                                </a>
+
+                                    <h3>{{ student[4] if student[4] else "Unnamed Student" }}</h3>
+                                    
+                                    <p style="color: #2980b9; font-weight: bold;">Code: {{ student[1] }}</p>
+                                    <p>Class: {{ student[3] if student[3] else "No Class" }}</p>
+
+                                    <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;" onclick="event.stopPropagation();">
+                                        <a href="{{ url_for('edit_student', id=student[0]) }}?redirect_class={{ current_class }}" class="btn btn-edit">Edit</a>
+                                        
+                                        <form action="{{ url_for('toggle_flag_student', id=student[0]) }}" method="POST" style="display: inline; margin: 0;">
+                                            {% if is_flagged %}
+                                                <button type="submit" class="btn btn-unflag" title="Restore learner to active lists and reports">Unflag</button>
+                                            {% else %}
+                                                <button type="submit" class="btn btn-flag" title="Hide learner from active lists, marks, and reports without deleting data" onclick="return confirm('Flag {{ student[4] }}? They will be hidden from mark entry, report cards, and active lists until unflagged.');">Flag</button>
+                                            {% endif %}
+                                        </form>
+
+                                        <a href="{{ url_for('delete_student', id=student[0]) }}" class="btn btn-delete" onclick="return confirm('Are you sure you want to permanently delete this profile?');">Delete</a>
+                                    </div>
+                                </div>
                             {% endif %}
                         {% endfor %}
                         

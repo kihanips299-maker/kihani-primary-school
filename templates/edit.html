@@ -281,16 +281,16 @@
                             <label>Class</label>
                             <select name="class_name" required>
                                 {% set current_cls = student['class_name'] | upper | replace('.', '') | replace(' ', '') %}
-				<option value="Baby" {% if current_cls in ['Baby', 'Baby'] %}selected{% endif %}>Baby</option>
-                                <option value="Middle" {% if current_cls in ['Middle', 'Middle'] %}selected{% endif %}>Middle</option>
-                                <option value="Top" {% if current_cls == 'Top' %}selected{% endif %}>Top</option>
-                                <option value="P1" {% if current_cls in ['P1', 'P.1'] %}selected{% endif %}>P1</option>
-                                <option value="P2" {% if current_cls in ['P2', 'P.2'] %}selected{% endif %}>P2</option>
-                                <option value="P3" {% if current_cls in ['P3', 'P.3'] %}selected{% endif %}>P3</option>
-                                <option value="P4" {% if current_cls in ['P4', 'P.4'] %}selected{% endif %}>P4</option>
-                                <option value="P5" {% if current_cls in ['P5', 'P.5'] %}selected{% endif %}>P5</option>
-                                <option value="P6" {% if current_cls in ['P6', 'P.6'] %}selected{% endif %}>P6</option>
-                                <option value="P7" {% if current_cls in ['P7', 'P.7'] %}selected{% endif %}>P7</option>
+				<option value="Baby" {% if current_cls == 'BABY' %}selected{% endif %}>Baby</option>
+                                <option value="Middle" {% if current_cls == 'MIDDLE' %}selected{% endif %}>Middle</option>
+                                <option value="Top" {% if current_cls == 'TOP' %}selected{% endif %}>Top</option>
+                                <option value="P1" {% if current_cls == 'P1' %}selected{% endif %}>P1</option>
+                                <option value="P2" {% if current_cls == 'P2' %}selected{% endif %}>P2</option>
+                                <option value="P3" {% if current_cls == 'P3' %}selected{% endif %}>P3</option>
+                                <option value="P4" {% if current_cls == 'P4' %}selected{% endif %}>P4</option>
+                                <option value="P5" {% if current_cls == 'P5' %}selected{% endif %}>P5</option>
+                                <option value="P6" {% if current_cls == 'P6' %}selected{% endif %}>P6</option>
+                                <option value="P7" {% if current_cls == 'P7' %}selected{% endif %}>P7</option>
                             </select>
                         </div>
 

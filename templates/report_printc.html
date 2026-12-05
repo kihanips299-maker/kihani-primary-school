@@ -145,7 +145,7 @@
     }
     
     html, body { 
-        width: 208mm;
+        width: 210mm;
         height: 297mm;
         background: white !important; 
         color: black !important; 
@@ -157,17 +157,17 @@
     }
     
     .report-card { 
-        width: 99% !important;
-        height: 265 !important;
+        width: 100% !important;
+        height: 269 !important;
         margin-top: 5mm !important;
         margin-left: auto !important;
         margin-right: auto !important;
         padding: 5mm 7mm !important; 
         border: 1.5px solid #000000 !important; /* Outer card border */
         box-sizing: border-box !important;
-        display: block !important;
+        display: flex !important;
         flex-direction: column !important;
-        justify-content: flex-start !important;
+        justify-content: space-between !important;
         page-break-inside: avoid !important;
         break-inside: avoid !important;
     }
@@ -188,7 +188,6 @@
     
     /* Pupil Info Table */
     .info-table {
-        width: 100% !important;
         border: 1px solid #1B365D !important;
         border-collapse: collapse !important;
         margin-bottom: 4px !important;
@@ -210,8 +209,6 @@
     }
     /* Upper Primary (P4-P7) Marks Tables (4 Subjects) */
     .marks-table {
-        width: 100% !important;
-        table-layout: fixed !important;
         border-collapse: collapse !important;
         border: 1px solid #000000 !important;
         margin-bottom: 4px !important;
@@ -418,7 +415,7 @@
                                     {% elif score_num >= 75 %}Very good work. You could do better.
                                     {% elif score_num >= 55 %}A substantial performance, aim higher.
                                     {% elif score_num >= 40 %}Apply yourself to your work. More effort is required.
-                                    {% else %}A very poor score. Pay careful attention to your work.{% endif %}
+                                    {% else %}Improve in this subject. you can do better.{% endif %}
                                 {% else %}-{% endif %}
                             </td>
                             <td style="font-weight: bold;">
