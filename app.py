@@ -33,7 +33,7 @@ app.config['UPLOAD_FOLDER'] = 'static/photos'
 DB_NAME = 'school_system.db'
 
 # Subject lists for different academic levels
-SUBJECTS_PRE_PRIMARY = ['Language', 'Numbers', 'Writing', 'Social', 'Health']
+SUBJECTS_PRE_PRIMARY = ['Language I', 'Numbers', 'Language II', 'Social Development', 'Health Habits']
 SUBJECTS_P1_P3 = ['Literacy I', 'Literacy II', 'English', 'Mathematics', 'Religious Education', 'Local Language']
 SUBJECTS_P4_P7 = ['English', 'Mathematics', 'Integrated Science', 'Social Studies (SST)']
 
@@ -52,8 +52,14 @@ def init_db():
     c.execute('''CREATE TABLE IF NOT EXISTS students (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         admission_no TEXT, section TEXT, class_name TEXT, name TEXT,
-        gender TEXT, dob TEXT, parent TEXT, phone TEXT, village TEXT, photo TEXT, parent_contact TEXT
+        gender TEXT, dob TEXT, parent TEXT, phone TEXT, village TEXT, photo TEXT, parent_contact TEXT,
+        is_flagged INTEGER DEFAULT 0
     )''')
+
+    c.execute("PRAGMA table_info(students)")
+    existing_cols = [col[1] for col in c.fetchall()]
+    if "is_flagged" not in existing_cols:
+        c.execute("ALTER TABLE students ADD COLUMN is_flagged INTEGER DEFAULT 0")
     
     # 2. Marks table (Updated primary key to include term and year)
     c.execute('''CREATE TABLE IF NOT EXISTS marks (
@@ -205,6 +211,175 @@ def get_headteacher_comment(division):
     else:
         return "Urgent academic attention and parental support required."
 
+NURSERY_CLASSES = {'BABY', 'MIDDLE', 'TOP'}
+
+def is_nursery_class(class_name):
+    return str(class_name or '').strip().upper() in NURSERY_CLASSES
+
+def get_nursery_division(total_aggregates):
+    try:
+        agg = int(total_aggregates)
+    except (ValueError, TypeError):
+        return "Div U"
+    if 5 <= agg <= 15:
+        return "Div 1"
+    elif 16 <= agg <= 30:
+        return "Div 2"
+    elif 31 <= agg <= 35:
+        return "Div 3"
+    elif 36 <= agg <= 43:
+        return "Div 4"
+    elif 44 <= agg <= 45:
+        return "Div U"
+    else:
+        return "Div U"
+
+DIVISION_SORT_ORDER = {
+    "Div 1": 1, "Division 1": 1,
+    "Div 2": 2, "Division 2": 2,
+    "Div 3": 3, "Division 3": 3,
+    "Div 4": 4, "Division 4": 4,
+    "Div U": 5, "Division U": 5, "U": 5,
+    "Div X": 6, "Division X": 6, "X": 6,
+}
+
+def get_division_rank(div):
+    return DIVISION_SORT_ORDER.get(str(div or "").strip(), 99)
+
+def compute_class_division(class_name, total_aggregates, has_f9=False, missing_any_subject=False):
+    if missing_any_subject:
+        return "Div X"
+
+    c_upper = str(class_name or "").strip().upper()
+    if is_nursery_class(c_upper):
+        return get_nursery_division(total_aggregates)
+    elif c_upper in ["P4", "P5", "P6", "P7"]:
+        if total_aggregates <= 12 and not has_f9:
+            return "Div 1"
+        elif total_aggregates <= 24:
+            return "Div 2"
+        elif total_aggregates <= 28:
+            return "Div 3"
+        elif total_aggregates <= 32:
+            return "Div 4"
+        else:
+            return "Div U"
+    else:
+        if 6 <= total_aggregates <= 18:
+            base_div = 1
+        elif 19 <= total_aggregates <= 36:
+            base_div = 2
+        elif 37 <= total_aggregates <= 42:
+            base_div = 3
+        elif 43 <= total_aggregates <= 48:
+            base_div = 4
+        else:
+            base_div = "U"
+
+        if has_f9 and base_div in [1, 2, 3]:
+            return f"Div {base_div + 1}"
+        return f"Div {base_div}" if base_div != "U" else "Div U"
+
+NEXT_CLASS_MAP = {
+    "BABY": "Middle Class",
+    "BABY CLASS": "Middle Class",
+    "MIDDLE": "Top Class",
+    "MIDDLE CLASS": "Top Class",
+    "TOP": "P1",
+    "TOP CLASS": "P1",
+    "P1": "P2", "P.1": "P2",
+    "P2": "P3", "P.2": "P3",
+    "P3": "P4", "P.3": "P4",
+    "P4": "P5", "P.4": "P5",
+    "P5": "P6", "P.5": "P6",
+    "P6": "P7", "P.6": "P7",
+    "P7": "Secondary / Next Level", "P.7": "Secondary / Next Level",
+}
+
+def get_report_remarks(eot_div, current_term, class_name):
+    eot_div = str(eot_div).strip()
+    norm_class = str(class_name).strip().upper()
+    next_class_label = NEXT_CLASS_MAP.get(norm_class, "the next class")
+    is_final_class = norm_class in ["P7", "P.7"]
+    is_end_of_year = str(current_term).strip().lower() == "term 3"
+
+    if is_end_of_year:
+        if eot_div in ["Div 1", "Div 2", "1", "2"]:
+            if is_final_class:
+                return (
+                    "Commendable end-of-year performance. Well prepared for the next academic stage.",
+                    "Strong final term results. Cleared to advance to the next level."
+                )
+            return (
+                f"Very good end-of-year performance. Recommended for promotion to {next_class_label}.",
+                f"Promoted to {next_class_label}. Keep up this strong work ethic next year."
+            )
+        elif eot_div in ["Div 3", "Div 4", "3", "4"]:
+            if is_final_class:
+                return (
+                    "Fair end-of-year performance. Needs steady revision to strengthen weak areas.",
+                    "Satisfactory completion. Focus on consistent revision ahead of the next stage."
+                )
+            return (
+                f"Fair performance. Promoted to {next_class_label} with advice to work harder in weaker subjects.",
+                f"Promoted to {next_class_label}. Extra effort and regular revision are encouraged."
+            )
+        elif eot_div in ["Div U", "U"]:
+            if is_final_class:
+                return (
+                    "Below expected standard. Needs close academic support and intensive revision.",
+                    "Weak end-of-year performance. Serious intervention and guidance are advised."
+                )
+            return (
+                f"Below expected standard. Advised to repeat {class_name} for stronger foundational mastery.",
+                f"Not promoted to {next_class_label}; recommended to repeat {class_name} with close support."
+            )
+        elif eot_div in ["Div X", "X"]:
+            return (
+                "Incomplete assessment records due to missed papers. Please see the class teacher.",
+                "Promotion status pending: the pupil did not sit for all required end-of-term papers."
+            )
+        elif eot_div == "-":
+            return (
+                "Did not attempt any End of Term examination papers. Attendance record needs review.",
+                "Promotion status pending: no assessment grades recorded for End of Term."
+            )
+        else:
+            return (
+                "Incomplete or missing End of Term assessment records. Please see the class teacher.",
+                "Promotion status pending due to incomplete or missing End of Term results."
+            )
+
+    if eot_div in ["Div X", "X"]:
+        return (
+            "Incomplete assessment records due to missed papers. Please see class teacher.",
+            "Result incomplete. The pupil did not sit for all required end of term papers."
+        )
+    elif eot_div == "-":
+        return (
+            "Did not attempt any End of Term examination papers. Attendance record needs review.",
+            "No assessment grades recorded for End of Term. Please contact the school office."
+        )
+    elif eot_div in ["Div 1", "Div 2", "1", "2"]:
+        return (
+            "An encouraging performance. Keep up the good work and stay focused.",
+            "A commendable performance summary. Keep maintaining this steady standard."
+        )
+    elif eot_div in ["Div 3", "Div 4", "3", "4"]:
+        return (
+            "Shows potential, but needs to work harder in weak areas next term.",
+            "Fair result. More effort and steady revision are required for better grades."
+        )
+    elif eot_div in ["Div U", "U"]:
+        return (
+            "Demonstrates weak grasp of basic concepts. Needs close monitoring and extra help.",
+            "Below expected standard. Serious intervention and regular revision required."
+        )
+    return (
+        "Needs to aim for better performance next term.",
+        "Results noted. Regular revision and extra effort are advised."
+    )
+
 # ==============================================================================
 # AUTHENTICATION ROUTES
 # ==============================================================================
@@ -278,7 +453,7 @@ def home():
     if "admin" not in session: 
         return redirect(url_for("login"))
     conn = sqlite3.connect(DB_NAME)
-    total = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+    total = conn.execute("SELECT COUNT(*) FROM students WHERE COALESCE(is_flagged, 0) = 0").fetchone()[0]
     conn.close()
     return render_template("home.html", total=total)
 
@@ -311,7 +486,7 @@ def admin_dashboard():
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     
-    cursor.execute("SELECT COUNT(*) as total FROM students")
+    cursor.execute("SELECT COUNT(*) as total FROM students WHERE COALESCE(is_flagged, 0) = 0")
     total_students = cursor.fetchone()['total']
     
     cursor.execute("SELECT current_year, current_term FROM system_settings WHERE id = 1")
@@ -531,7 +706,8 @@ def student_profile(admission_no):
         return f"Student profile for {admission_no} not found.", 404
         
     class_name = str(student['class_name']).strip().upper()
-    is_lower_primary = class_name in ['BABY', 'MIDDLE', 'TOP', 'P.1', 'P.2', 'P.3', 'P1', 'P2', 'P3']
+    is_nursery = is_nursery_class(class_name)
+    is_lower_primary = class_name in ['P.1', 'P.2', 'P.3', 'P1', 'P2', 'P3']
 
     selected_exam = request.args.get('exam_type', 'BOT')
     
@@ -584,8 +760,17 @@ def student_profile(admission_no):
             'comment': comment
         })
         
-    if is_lower_primary or not has_marks: division = "N/A"
-    elif has_missing_mark or len(report_cards) < 4: division = "Division X"
+    if not has_marks:
+        division = "N/A"
+    elif is_nursery:
+        if has_missing_mark or len(report_cards) < len(SUBJECTS_PRE_PRIMARY):
+            division = "Division X"
+        else:
+            division = get_nursery_division(total_aggregates).replace("Div ", "Division ")
+    elif is_lower_primary:
+        division = "N/A"
+    elif has_missing_mark or len(report_cards) < 4:
+        division = "Division X"
     elif 6 <= total_aggregates <= 18: division = "Division 1"
     elif 19 <= total_aggregates <= 36: division = "Division 2"
     elif 37 <= total_aggregates <= 42: division = "Division 3"
@@ -637,6 +822,25 @@ def delete_class(class_name):
     conn.commit()
     conn.close()
     
+    return redirect(url_for('students'))
+
+@app.route('/toggle_flag_student/<int:id>', methods=['POST'])
+def toggle_flag_student(id):
+    if "admin" not in session:
+        return redirect(url_for("login"))
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    student = conn.execute("SELECT id, name, is_flagged FROM students WHERE id = ?", (id,)).fetchone()
+    if student:
+        new_flag = 0 if (student['is_flagged'] or 0) == 1 else 1
+        conn.execute("UPDATE students SET is_flagged = ? WHERE id = ?", (new_flag, id))
+        conn.commit()
+        if new_flag == 1:
+            flash(f"{student['name']} has been flagged (hidden from active lists, reports, and mark sheets).", "warning")
+        else:
+            flash(f"{student['name']} has been unflagged and restored to active status.", "success")
+    conn.close()
     return redirect(url_for('students'))
 
 @app.route('/student_history/<string:adm_no>')
@@ -697,7 +901,7 @@ def manage_marks():
 
     subjects_p1_p3 = ["English", "Mathematics", "Literacy I", "Literacy II", "Religious Education", "Local Language"]
     subjects_p4_p7 = ["English", "Mathematics", "Integrated Science", "Social Studies (SST)"]
-    subjects_pre_primary = ["Language", "Numbers", "Writing", "Social", "Health"]
+    subjects_pre_primary = ["Language I", "Numbers", "Language II", "Social Development", "Health Habits"]
 
     # Fallback to system settings if term/year aren't explicitly passed
     s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
@@ -756,7 +960,7 @@ def manage_marks():
         selected_year = default_year
 
     students_rows = conn.execute(
-        "SELECT * FROM students WHERE class_name = ? ORDER BY name ASC", 
+        "SELECT * FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0 ORDER BY name ASC", 
         (selected_class,)
     ).fetchall()
     
@@ -809,35 +1013,75 @@ def mass_upload_marks():
         exam_type = request.form.get('exam_type') 
         
         if file and exam_type:
-            df = pd.read_excel(file) if file.filename.endswith('.xlsx') else pd.read_csv(file)
-            df.columns = [str(col).strip() for col in df.columns]
+            filename_lower = (file.filename or '').lower()
+            if filename_lower.endswith('.xlsx'):
+                raw_df = pd.read_excel(file, header=None)
+            elif filename_lower.endswith('.csv'):
+                raw_df = pd.read_csv(file, header=None)
+            else:
+                try:
+                    raw_df = pd.read_excel(file, header=None)
+                except Exception:
+                    file.seek(0)
+                    raw_df = pd.read_csv(file, header=None)
+
+            header_idx = 0
+            adm_aliases = {'admission_no', 'admision_no', 'admission no', 'admission no.', 'adm_no', 'adm no', 'adm no.', 'reg_no', 'reg no'}
+            for idx, r in raw_df.iterrows():
+                row_vals = {str(v).strip().lower() for v in r.values if pd.notnull(v)}
+                if row_vals & adm_aliases:
+                    header_idx = idx
+                    break
+
+            headers = [str(col).strip() if pd.notnull(col) else f"col_{i}" for i, col in enumerate(raw_df.iloc[header_idx])]
+            df = raw_df.iloc[header_idx + 1:].copy()
+            df.columns = headers
+            df = df.dropna(how='all')
+
+            col_map = {}
+            for col in df.columns:
+                c_low = col.strip().lower()
+                if c_low in adm_aliases:
+                    col_map[col] = 'admission_no'
+            if col_map:
+                df = df.rename(columns=col_map)
             
             conn = sqlite3.connect(DB_NAME)
+            conn.row_factory = sqlite3.Row
             s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
             c_term = s_row['current_term'] if s_row else 'Term 1'
             c_year = s_row['current_year'] if s_row else 2026
 
-            ignore_cols = ['admission_no', 'name', 'class_name', 'section', 'gender', 'dob', 'date_of_birth']
-            subjects = [col for col in df.columns if col.lower() not in [c.lower() for c in ignore_cols]]
+            ignore_cols = {'admission_no', 'name', "pupil's full name", 'pupils full name', 's/n', 'sn', 'class_name', 'class name', 'section', 'gender', 'dob', 'date_of_birth'}
+            subjects = [col for col in df.columns if col.strip().lower() not in ignore_cols and not col.startswith('col_')]
             
             success_count = 0
             for _, row in df.iterrows():
-                raw_adm = str(row.get('admission_no', '')).strip()
+                adm_val = row.get('admission_no', '')
+                if isinstance(adm_val, pd.Series):
+                    adm_val = adm_val.dropna().iloc[0] if not adm_val.dropna().empty else ''
+                raw_adm = '' if pd.isna(adm_val) else str(adm_val).strip()
                 if raw_adm.endswith('.0'):
                     raw_adm = raw_adm[:-2]
                 
-                if raw_adm and raw_adm != 'nan':
+                if raw_adm and raw_adm.lower() != 'nan':
                     for subject in subjects:
-                        score = row.get(subject)
-                        if pd.notnull(score) and str(score).strip() != '':
+                        score_val = row.get(subject)
+                        if isinstance(score_val, pd.Series):
+                            score_val = score_val.dropna().iloc[0] if not score_val.dropna().empty else None
+                        if score_val is not None and pd.notnull(score_val) and str(score_val).strip() != '':
                             try:
-                                clean_score = int(float(score))
+                                clean_score = int(float(str(score_val).strip()))
                                 clean_subject = subject.strip()
+                                if clean_subject in ["Social Studies", "SST", "Social studies"]:
+                                    clean_subject = "Social Studies (SST)"
+                                elif clean_subject.lower() == "science":
+                                    clean_subject = "Integrated Science"
                                 
                                 conn.execute("""INSERT OR REPLACE INTO marks (admission_no, subject, exam_type, score, term, year) 
                                              VALUES (?, ?, ?, ?, ?, ?)""", (raw_adm, clean_subject, exam_type, clean_score, c_term, c_year))
                                 success_count += 1
-                            except ValueError:
+                            except (ValueError, TypeError):
                                 continue
             
             conn.commit()
@@ -859,6 +1103,7 @@ def live_marks():
             SELECT m.admission_no, s.name, s.class_name, m.subject, m.score, m.term, m.year
             FROM marks m
             JOIN students s ON m.admission_no = s.admission_no
+            WHERE COALESCE(s.is_flagged, 0) = 0
             ORDER BY s.class_name, s.name ASC
             LIMIT 100
         ''')
@@ -899,7 +1144,7 @@ def report_cards_dashboard():
     students = []
     if selected_class:
         students_rows = conn.execute(
-            "SELECT * FROM students WHERE class_name = ? ORDER BY name ASC", 
+            "SELECT * FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0 ORDER BY name ASC", 
             (selected_class,)
         ).fetchall()
         students = [dict(s) for s in students_rows]
@@ -943,10 +1188,11 @@ def print_report(id):
     adm_no = student['admission_no'].strip()
     selected_class = student['class_name']
     
-    if selected_class in ['P1', 'P2', 'P3']:
+    is_nursery = is_nursery_class(selected_class)
+    if str(selected_class).strip().upper() in ['P1', 'P2', 'P3']:
         subjects = SUBJECTS_P1_P3
         is_primary_upper = False
-    elif selected_class in ['P4', 'P5', 'P6', 'P7']:
+    elif str(selected_class).strip().upper() in ['P4', 'P5', 'P6', 'P7']:
         subjects = SUBJECTS_P4_P7
         is_primary_upper = True
     else:
@@ -979,7 +1225,7 @@ def print_report(id):
         except ValueError:
             return None
 
-    class_students = conn.execute("SELECT admission_no FROM students WHERE class_name = ?", (selected_class,)).fetchall()
+    class_students = conn.execute("SELECT admission_no FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0", (selected_class,)).fetchall()
     class_adm_nos = [s['admission_no'].strip() for s in class_students]
 
     if class_adm_nos:
@@ -1017,6 +1263,7 @@ def print_report(id):
             tot_score = 0
             tot_aggs = 0
             sat_count = 0
+            st_has_f9 = False
             
             for sub in subjects:
                 sc = s_marks.get(sub, None)
@@ -1024,21 +1271,27 @@ def print_report(id):
                     sat_count += 1
                     tot_score += float(sc)
                     agg = calculate_aggregate(sc)
-                    if agg: tot_aggs += agg
+                    if agg == 9:
+                        st_has_f9 = True
+                    if agg:
+                        tot_aggs += agg
 
             if sat_count > 0:
                 is_complete = (sat_count == len(subjects))
+                st_div = compute_class_division(selected_class, tot_aggs, st_has_f9, not is_complete)
                 student_totals.append({
                     'adm_no': student_adm,
                     'total_score': tot_score,
                     'total_aggregates': tot_aggs,
                     'sat_count': sat_count,
-                    'is_complete': is_complete
+                    'is_complete': is_complete,
+                    'div_rank': get_division_rank(st_div)
                 })
 
         student_totals.sort(key=lambda x: (
-            not x['is_complete'], 
-            x['total_aggregates'], 
+            not x['is_complete'],
+            x['div_rank'],
+            x['total_aggregates'],
             -x['total_score']
         ))
 
@@ -1053,7 +1306,11 @@ def print_report(id):
                     prev = student_totals[i - 1]
                     if not prev['is_complete']:
                         rank = i + 1
-                    elif st['total_aggregates'] != prev['total_aggregates'] or st['total_score'] != prev['total_score']:
+                    elif (
+                        st['div_rank'] != prev['div_rank']
+                        or st['total_aggregates'] != prev['total_aggregates']
+                        or st['total_score'] != prev['total_score']
+                    ):
                         rank = i + 1
                 
                 class_positions[term][st['adm_no']] = f"{rank} of {total_evaluated}"
@@ -1082,32 +1339,7 @@ def print_report(id):
                 
         if has_marks:
             missing_any_subject = any(term_marks[sub]['score'] == '-' for sub in subjects)
-            
-            if missing_any_subject:
-                div = "Div X"
-            elif is_primary_upper:
-                if len(term_marks) >= 4:
-                    if total_aggregates <= 12 and not has_f9: div = "Div 1"
-                    elif total_aggregates <= 24: div = "Div 2"
-                    elif total_aggregates <= 28: div = "Div 3"
-                    elif total_aggregates <= 32: div = "Div 4"
-                    else: div = "Div U"
-                else:
-                    div = "Div X"
-            else:
-                if 6 <= total_aggregates <= 18: base_div = 1
-                elif 19 <= total_aggregates <= 36: base_div = 2
-                elif 37 <= total_aggregates <= 42: base_div = 3
-                elif 43 <= total_aggregates <= 48: base_div = 4
-                else: base_div = "U"
-
-                if has_f9 and base_div in [1, 2, 3]:
-                    if base_div == 1: div = "Div 2"
-                    elif base_div == 2: div = "Div 3"
-                    elif base_div == 3: div = "Div 4"
-                else:
-                    div = f"Div {base_div}" if base_div != "U" else "Div U"
-
+            div = compute_class_division(selected_class, total_aggregates, has_f9, missing_any_subject)
             pos = class_positions[term].get(adm_no, '-')
         else:
             div, total_score, total_aggregates, pos = "-", "-", "-", "-"
@@ -1123,26 +1355,14 @@ def print_report(id):
     # --- DYNAMIC REMARKS GENERATOR ---
     eot_data = report_cards.get('EOT', {})
     eot_div = str(eot_data.get('division', '-')).strip()
+    ct_comment, ht_comment = get_report_remarks(eot_div, current_term, selected_class)
 
-    if eot_div in ['Div X', 'X']:
-        ct_comment = "Incomplete assessment records due to missed papers. Please see class teacher."
-        ht_comment = "Result incomplete. The pupil did not sit for all required end of term papers."
-    elif eot_div == '-':
-        ct_comment = "Did not attempt any End of Term examination papers. Attendance record needs review."
-        ht_comment = "No assessment grades recorded for End of Term. Please contact the school office."
-    elif eot_div in ['Div 1', 'Div 2', '1', '2']:
-        ct_comment = "An encouraging performance. Keep up the good work and stay focused."
-        ht_comment = "A commendable performance summary. Keep maintaining this steady standard."
-    elif eot_div in ['Div 3', 'Div 4', '3', '4']:
-        ct_comment = "Shows potential, but needs to work harder in weak areas next term."
-        ht_comment = "Fair result. More effort and steady revision are required for better grades."
-    elif eot_div in ['Div U', 'U']:
-        ct_comment = "Demonstrates weak grasp of basic concepts. Needs close monitoring and extra help."
-        ht_comment = "Below expected standard. Serious intervention and regular revision required."
-    else:
-        ct_comment = "Needs to aim for better performance next term."
-        ht_comment = "Results noted. Regular revision and extra effort are advised."
-        
+    next_term_row = conn.execute(
+        "SELECT value FROM system_config WHERE key = 'next_term_date'"
+    ).fetchone()
+    next_term_date = next_term_row['value'] if next_term_row and next_term_row['value'] else 'TBA'
+    generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
+
     conn.close()
 
     return render_template(
@@ -1154,8 +1374,11 @@ def print_report(id):
         current_term=current_term,
         current_year=current_year,
         class_teacher_comment=ct_comment,
-        head_teacher_comment=ht_comment
+        head_teacher_comment=ht_comment,
+        next_term_date=next_term_date,
+        generated_at=generated_at
     )
+
 
 
 @app.route('/print_class_reports/<string:class_name>')
@@ -1175,10 +1398,11 @@ def print_class_reports(class_name):
     current_term = raw_term.replace('+', ' ').strip()
     current_year = str(request.args.get('year', default_year)).strip()
 
-    if class_name in ['P1', 'P2', 'P3']:
+    is_nursery = is_nursery_class(class_name)
+    if str(class_name).strip().upper() in ['P1', 'P2', 'P3']:
         subjects = SUBJECTS_P1_P3
         is_primary_upper = False
-    elif class_name in ['P4', 'P5', 'P6', 'P7']:
+    elif str(class_name).strip().upper() in ['P4', 'P5', 'P6', 'P7']:
         subjects = SUBJECTS_P4_P7
         is_primary_upper = True
     else:
@@ -1211,7 +1435,7 @@ def print_class_reports(class_name):
         
         class_initials[sub] = get_teacher_initials(alloc['name']) if alloc and alloc['name'] else "TR."
 
-    students_list = conn.execute("SELECT * FROM students WHERE class_name = ? ORDER BY name ASC", (class_name,)).fetchall()
+    students_list = conn.execute("SELECT * FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0 ORDER BY name ASC", (class_name,)).fetchall()
     
     if not students_list:
         conn.close()
@@ -1255,6 +1479,7 @@ def print_class_reports(class_name):
             tot_score = 0
             tot_aggs = 0
             sat_count = 0
+            st_has_f9 = False
             
             for sub in subjects:
                 sc = s_marks.get(sub, None)
@@ -1262,39 +1487,49 @@ def print_class_reports(class_name):
                     sat_count += 1
                     tot_score += float(sc)
                     agg = calculate_aggregate(sc)
-                    if agg: tot_aggs += agg
+                    if agg == 9:
+                        st_has_f9 = True
+                    if agg:
+                        tot_aggs += agg
 
             if sat_count > 0:
                 is_complete = (sat_count == len(subjects))
+                st_div = compute_class_division(class_name, tot_aggs, st_has_f9, not is_complete)
                 student_totals.append({
                     'adm_no': student_adm,
                     'total_score': tot_score,
                     'total_aggregates': tot_aggs,
                     'sat_count': sat_count,
-                    'is_complete': is_complete
+                    'is_complete': is_complete,
+                    'div_rank': get_division_rank(st_div)
                 })
 
-        if is_primary_upper:
-            student_totals.sort(key=lambda x: (not x['is_complete'], x['total_aggregates'], -x['total_score']))
-        else:
-            student_totals.sort(key=lambda x: (not x['is_complete'], -x['total_score']))
+        student_totals.sort(key=lambda x: (
+            not x['is_complete'],
+            x['div_rank'],
+            x['total_aggregates'],
+            -x['total_score']
+        ))
 
         rank = 1
         total_evaluated = len(student_totals)
 
         for i, st in enumerate(student_totals):
-            if i > 0:
-                prev = student_totals[i - 1]
-                if st['is_complete'] != prev['is_complete']:
-                    rank = i + 1
-                elif is_primary_upper:
-                    if st['total_aggregates'] != prev['total_aggregates'] or st['total_score'] != prev['total_score']:
+            if not st['is_complete']:
+                final_positions_map[term][st['adm_no']] = "-"
+            else:
+                if i > 0:
+                    prev = student_totals[i - 1]
+                    if not prev['is_complete']:
                         rank = i + 1
-                else:
-                    if st['total_score'] != prev['total_score']:
+                    elif (
+                        st['div_rank'] != prev['div_rank']
+                        or st['total_aggregates'] != prev['total_aggregates']
+                        or st['total_score'] != prev['total_score']
+                    ):
                         rank = i + 1
-            
-            final_positions_map[term][st['adm_no']] = f"{rank} of {total_evaluated}"
+                
+                final_positions_map[term][st['adm_no']] = f"{rank} of {total_evaluated}"
 
     bulk_data = []
 
@@ -1328,6 +1563,8 @@ def print_class_reports(class_name):
                 
                 if missing_any_subject:
                     div = "Div X"
+                elif is_nursery:
+                    div = get_nursery_division(total_aggregates)
                 elif is_primary_upper:
                     if len(term_marks) >= 4:
                         if total_aggregates <= 12 and not has_f9: div = "Div 1"
@@ -1365,26 +1602,8 @@ def print_class_reports(class_name):
 
         # --- DYNAMIC REMARKS GENERATOR (HANDLES DIV X & ABSENTEEISM) ---
         eot_data = report_cards.get('EOT', {})
-        eot_div = eot_data.get('division', '-')
-
-        if eot_div == 'Div X':
-            ct_comment = "Incomplete assessment records due to missed papers. Please see class teacher."
-            ht_comment = "Result incomplete. The pupil did not sit for all required end of term papers."
-        elif eot_div == '-':
-            ct_comment = "Did not attempt any End of Term examination papers. Attendance record needs review."
-            ht_comment = "No assessment grades recorded for End of Term. Please contact the school office."
-        elif eot_div in ['Div 1', 'Div 2']:
-            ct_comment = "An encouraging performance. Keep up the good work and stay focused."
-            ht_comment = "A commendable performance summary. Keep maintaining this steady standard."
-        elif eot_div in ['Div 3', 'Div 4']:
-            ct_comment = "Shows potential, but needs to work harder in weak areas next term."
-            ht_comment = "Fair result. More effort and steady revision are required for better grades."
-        elif eot_div == 'Div U':
-            ct_comment = "Demonstrates weak grasp of basic concepts. Needs close monitoring and extra help."
-            ht_comment = "Below expected standard. Serious intervention and regular revision required."
-        else:
-            ct_comment = "Needs to aim for better performance next term."
-            ht_comment = "Results noted. Regular revision and extra effort are advised."
+        eot_div = str(eot_data.get('division', '-')).strip()
+        ct_comment, ht_comment = get_report_remarks(eot_div, current_term, class_name)
 
         bulk_data.append({
             'student': student,
@@ -1393,6 +1612,12 @@ def print_class_reports(class_name):
             'class_teacher_comment': ct_comment,
             'head_teacher_comment': ht_comment
         })
+
+    next_term_row = conn.execute(
+        "SELECT value FROM system_config WHERE key = 'next_term_date'"
+    ).fetchone()
+    next_term_date = next_term_row['value'] if next_term_row and next_term_row['value'] else 'TBA'
+    generated_at = datetime.now().strftime("%Y-%m-%d %H:%M")
 
     conn.close()
 
@@ -1403,7 +1628,10 @@ def print_class_reports(class_name):
         subjects=subjects,
         current_term=current_term,
         current_year=current_year,
+        next_term_date=next_term_date,
+        generated_at=generated_at,
     )
+
 
 # ==============================================================================
 # PERFORMANCE ANALYSIS & ANALYTICS
@@ -1417,7 +1645,7 @@ def performance():
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
     
-    classes_rows = conn.execute("SELECT DISTINCT class_name FROM students ORDER BY class_name").fetchall()
+    classes_rows = conn.execute("SELECT DISTINCT class_name FROM students WHERE COALESCE(is_flagged, 0) = 0 ORDER BY class_name").fetchall()
     classes = [c['class_name'] for c in classes_rows]
 
     # Fetch default settings for term/year fallbacks
@@ -1445,10 +1673,11 @@ def performance():
     subjects = []
     
     if selected_class:
-        if selected_class in ['P1', 'P2', 'P3']:
+        is_nursery = is_nursery_class(selected_class)
+        if str(selected_class).strip().upper() in ['P1', 'P2', 'P3']:
             subjects = SUBJECTS_P1_P3
             is_primary_upper = False
-        elif selected_class in ['P4', 'P5', 'P6', 'P7']:
+        elif str(selected_class).strip().upper() in ['P4', 'P5', 'P6', 'P7']:
             subjects = SUBJECTS_P4_P7
             is_primary_upper = True
         else:
@@ -1460,7 +1689,7 @@ def performance():
                 query = """
                     SELECT m.score FROM marks m
                     JOIN students s ON m.admission_no = s.admission_no
-                    WHERE s.class_name = ? 
+                    WHERE s.class_name = ? AND COALESCE(s.is_flagged, 0) = 0
                     AND (m.subject = 'Social Studies' OR m.subject = 'SST' OR m.subject = 'Social Studies (SST)') 
                     AND (m.exam_type = ? OR (m.exam_type = 'MTC' AND ? = 'MOT'))
                     AND m.term = ? AND m.year = ?
@@ -1470,7 +1699,7 @@ def performance():
                 query = """
                     SELECT m.score FROM marks m
                     JOIN students s ON m.admission_no = s.admission_no
-                    WHERE s.class_name = ? AND m.subject = ? 
+                    WHERE s.class_name = ? AND COALESCE(s.is_flagged, 0) = 0 AND m.subject = ? 
                     AND (m.exam_type = ? OR (m.exam_type = 'MTC' AND ? = 'MOT'))
                     AND m.term = ? AND m.year = ?
                 """
@@ -1505,7 +1734,7 @@ def performance():
                     'd1': 0, 'd2': 0, 'c3': 0, 'c4': 0, 'c5': 0, 'c6': 0, 'p7': 0, 'p8': 0, 'f9': 0
                 })
 
-        students_in_class = conn.execute("SELECT TRIM(admission_no) as clean_adm, name FROM students WHERE class_name = ?", (selected_class,)).fetchall()
+        students_in_class = conn.execute("SELECT TRIM(admission_no) as clean_adm, name FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0", (selected_class,)).fetchall()
         raw_student_records = []
         
         for s in students_in_class:
@@ -1562,6 +1791,8 @@ def performance():
                 
                 if missing_any_subject:
                     division = "Div X"
+                elif is_nursery:
+                    division = get_nursery_division(total_aggregates)
                 elif is_primary_upper:
                     if len(s_marks) >= 4:
                         if total_aggregates <= 12 and not has_f9: division = "Div 1"
@@ -1600,14 +1831,16 @@ def performance():
             student_row_data['total_marks'] = total_marks
             student_row_data['total_aggregates'] = total_aggregates
             student_row_data['division'] = division
+            student_row_data['div_rank'] = get_division_rank(division)
             student_row_data['remarks'] = remarks
             student_row_data['is_complete'] = (sat_count == len(subjects))
             
             raw_student_records.append(student_row_data)
 
         raw_student_records.sort(key=lambda x: (
-            not x['is_complete'], 
-            x['total_aggregates'], 
+            not x['is_complete'],
+            x['div_rank'],
+            x['total_aggregates'],
             -x['total_marks']
         ))
 
@@ -1622,7 +1855,11 @@ def performance():
                     prev = raw_student_records[i - 1]
                     if not prev['is_complete']:
                         rank = i + 1
-                    elif st['total_aggregates'] != prev['total_aggregates'] or st['total_marks'] != prev['total_marks']:
+                    elif (
+                        st['div_rank'] != prev['div_rank']
+                        or st['total_aggregates'] != prev['total_aggregates']
+                        or st['total_marks'] != prev['total_marks']
+                    ):
                         rank = i + 1
                 
                 st['position'] = f"{rank} of {total_evaluated}"
@@ -1676,7 +1913,7 @@ def performance():
                 SELECT AVG(m.score) as class_avg 
                 FROM marks m 
                 JOIN students s ON m.admission_no = s.admission_no 
-                WHERE s.class_name = ? AND (m.exam_type = ? OR m.exam_type = ?)
+                WHERE s.class_name = ? AND COALESCE(s.is_flagged, 0) = 0 AND (m.exam_type = ? OR m.exam_type = ?)
                 AND m.term = ? AND m.year = ?
             """, (c, ex, ex_alt, selected_term, selected_year)).fetchone()
             
@@ -1724,7 +1961,7 @@ def performance_reports():
     
     selected_exam = request.args.get('exam_type', 'MOT')
 
-    cursor.execute("SELECT admission_no, name, class_name FROM students")
+    cursor.execute("SELECT admission_no, name, class_name FROM students WHERE COALESCE(is_flagged, 0) = 0")
     students_list = cursor.fetchall()
     student_map = {s['admission_no']: {'name': s['name'], 'class_name': s['class_name']} for s in students_list}
     
@@ -1806,19 +2043,40 @@ def performance_reports():
         learner_rankings = []
         subject_performance = {}
 
+        c_upper = str(c_name).strip().upper()
+        c_is_nursery = is_nursery_class(c_upper)
+        c_is_upper = c_upper in ['P4', 'P5', 'P6', 'P7']
+        req_subs = len(SUBJECTS_PRE_PRIMARY) if c_is_nursery else (len(SUBJECTS_P4_P7) if c_is_upper else len(SUBJECTS_P1_P3))
+
         for adm, sdata in st_dict.items():
             aggs = [get_subject_aggregate(scr) for scr in sdata['scores']]
             valid_scores = [float(s) for s in sdata['scores'] if s is not None and str(s).replace('.','',1).isdigit()]
             st_total = sum(valid_scores)
+            has_f9 = (9 in aggs)
             
-            if 'X' in aggs or len(aggs) < 4: division = "Div X"
+            if 'X' in aggs or len(aggs) < req_subs:
+                division = "Div X"
+            elif c_is_nursery:
+                division = get_nursery_division(sum(aggs))
+            elif c_is_upper:
+                sum_agg = sum(aggs)
+                if sum_agg <= 12 and not has_f9: division = "Div 1"
+                elif sum_agg <= 24: division = "Div 2"
+                elif sum_agg <= 28: division = "Div 3"
+                elif sum_agg <= 32: division = "Div 4"
+                else: division = "U"
             else:
                 sum_agg = sum(aggs)
-                if 6 <= sum_agg <= 18: division = "Div 1"
-                elif 19 <= sum_agg <= 36: division = "Div 2"
-                elif 37 <= sum_agg <= 42: division = "Div 3"
-                elif 43 <= sum_agg <= 48: division = "Div 4"
-                else: division = "U"
+                if 6 <= sum_agg <= 18: base_div = 1
+                elif 19 <= sum_agg <= 36: base_div = 2
+                elif 37 <= sum_agg <= 42: base_div = 3
+                elif 43 <= sum_agg <= 48: base_div = 4
+                else: base_div = "U"
+
+                if has_f9 and base_div in [1, 2, 3]:
+                    division = f"Div {base_div + 1}"
+                else:
+                    division = f"Div {base_div}" if base_div != "U" else "U"
 
             if division == "Div 1": divs['div1'] += 1
             elif division == "Div 2": divs['div2'] += 1
@@ -2222,8 +2480,9 @@ def export_class_pdf(class_name):
     next_term_row = cursor.execute("SELECT value FROM system_config WHERE key = 'next_term_date'").fetchone()
     next_term_date = next_term_row['value'] if next_term_row else 'TBA'
 
-    subjects = SUBJECTS_P1_P3 if class_name in ['P1', 'P2', 'P3'] else (SUBJECTS_P4_P7 if class_name in ['P4', 'P5', 'P6', 'P7'] else SUBJECTS_PRE_PRIMARY)
-    is_primary_upper = class_name in ['P4', 'P5', 'P6', 'P7']
+    is_nursery = is_nursery_class(class_name)
+    subjects = SUBJECTS_P1_P3 if str(class_name).strip().upper() in ['P1', 'P2', 'P3'] else (SUBJECTS_P4_P7 if str(class_name).strip().upper() in ['P4', 'P5', 'P6', 'P7'] else SUBJECTS_PRE_PRIMARY)
+    is_primary_upper = str(class_name).strip().upper() in ['P4', 'P5', 'P6', 'P7']
 
     # Get teacher initials
     initials = {}
@@ -2231,7 +2490,7 @@ def export_class_pdf(class_name):
         alloc = cursor.execute("SELECT teachers.name FROM allocations JOIN teachers ON allocations.teacher_id = teachers.id WHERE allocations.class_name = ? AND allocations.subject = ?", (class_name, sub)).fetchone()
         initials[sub] = get_teacher_initials(alloc['name']) if alloc and alloc['name'] else "TR."
 
-    students = cursor.execute("SELECT * FROM students WHERE class_name = ? ORDER BY name ASC", (class_name,)).fetchall()
+    students = cursor.execute("SELECT * FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0 ORDER BY name ASC", (class_name,)).fetchall()
     if not students:
         conn.close()
         flash(f"No students found in {class_name}!", "warning")
@@ -2260,23 +2519,39 @@ def export_class_pdf(class_name):
         student_totals = []
         for adm in class_adm_nos:
             s_marks = class_scores[term].get(adm, {})
-            tot_score, tot_aggs, sat_count = 0, 0, 0
+            tot_score, tot_aggs, sat_count, st_has_f9 = 0, 0, 0, False
             for sub in subjects:
                 sc = s_marks.get(sub)
                 if sc is not None and str(sc).strip() != '':
                     sat_count += 1
                     tot_score += float(sc)
                     agg = calculate_aggregate(sc)
-                    if agg: tot_aggs += agg
+                    if agg == 9:
+                        st_has_f9 = True
+                    if agg:
+                        tot_aggs += agg
             if sat_count > 0:
-                student_totals.append({'adm_no': adm, 'total_score': tot_score, 'total_aggregates': tot_aggs, 'is_complete': (sat_count == len(subjects))})
-        student_totals.sort(key=lambda x: (not x['is_complete'], x['total_aggregates'], -x['total_score']))
+                is_complete = (sat_count == len(subjects))
+                st_div = compute_class_division(class_name, tot_aggs, st_has_f9, not is_complete)
+                student_totals.append({
+                    'adm_no': adm,
+                    'total_score': tot_score,
+                    'total_aggregates': tot_aggs,
+                    'is_complete': is_complete,
+                    'div_rank': get_division_rank(st_div)
+                })
+        student_totals.sort(key=lambda x: (not x['is_complete'], x['div_rank'], x['total_aggregates'], -x['total_score']))
         rank = 1
         for i, st in enumerate(student_totals):
             if not st['is_complete']:
                 class_positions[term][st['adm_no']] = "-"
             else:
-                if i > 0 and (st['total_aggregates'] != student_totals[i-1]['total_aggregates'] or st['total_score'] != student_totals[i-1]['total_score']):
+                if i > 0 and (
+                    not student_totals[i-1]['is_complete']
+                    or st['div_rank'] != student_totals[i-1]['div_rank']
+                    or st['total_aggregates'] != student_totals[i-1]['total_aggregates']
+                    or st['total_score'] != student_totals[i-1]['total_score']
+                ):
                     rank = i + 1
                 class_positions[term][st['adm_no']] = f"{rank} of {len(student_totals)}"
 
@@ -2300,24 +2575,23 @@ def export_class_pdf(class_name):
                     term_marks[s] = {'score': '-', 'agg': '-'}
             
             if has_marks:
-                if any(term_marks[sub]['score'] == '-' for sub in subjects):
-                    div = "Div X"
-                elif is_primary_upper:
-                    div = "Div 1" if (total_aggregates <= 12 and not has_f9) else ("Div 2" if total_aggregates <= 24 else ("Div 3" if total_aggregates <= 28 else ("Div 4" if total_aggregates <= 32 else "Div U")))
-                else:
-                    base_div = 1 if 6 <= total_aggregates <= 18 else (2 if 19 <= total_aggregates <= 36 else (3 if 37 <= total_aggregates <= 42 else (4 if 43 <= total_aggregates <= 48 else "U")))
-                    div = f"Div {base_div}" if base_div != "U" else "Div U"
+                missing_any_subject = any(term_marks[sub]['score'] == '-' for sub in subjects)
+                div = compute_class_division(class_name, total_aggregates, has_f9, missing_any_subject)
                 pos = class_positions[term].get(adm_no, '-')
             else:
                 div, total_score, total_aggregates, pos = "-", "-", "-", "-"
             report_cards[term] = {'marks': term_marks, 'total_score': total_score, 'total_aggregates': total_aggregates, 'division': div, 'position': pos}
 
+        eot_data = report_cards.get('EOT', {})
+        eot_div = str(eot_data.get('division', '-')).strip()
+        ct_comment, ht_comment = get_report_remarks(eot_div, current_term, class_name)
+
         batch_reports.append({
             'student': student,
             'report_cards': report_cards,
             'initials': initials,
-            'class_teacher_comment': 'Good effort during the term. Keep improving.',
-            'head_teacher_comment': 'Promising performance. Maintain discipline and focus.'
+            'class_teacher_comment': ct_comment,
+            'head_teacher_comment': ht_comment
         })
 
     conn.close()
@@ -2353,7 +2627,7 @@ def export_class_list(class_name):
     cursor = conn.cursor()
     
     cursor.execute(
-        "SELECT admission_no, name, class_name FROM students WHERE class_name = ? ORDER BY name ASC", 
+        "SELECT admission_no, name, class_name FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0 ORDER BY name ASC", 
         (class_name,)
     )
     students = cursor.fetchall()
@@ -2375,7 +2649,9 @@ def export_class_list(class_name):
     
     base_headers = ["S/N", "ADMISSION NO.", "PUPIL'S FULL NAME", "CLASS NAME"]
     
-    if class_name in ["P1", "P2", "P3"]:
+    if is_nursery_class(class_name):
+        subject_headers = list(SUBJECTS_PRE_PRIMARY)
+    elif str(class_name).strip().upper() in ["P1", "P2", "P3"]:
         subject_headers = [
             "Literacy I", 
             "Literacy II", 
