@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime
 from io import BytesIO
 import shutil
+import random
 
 import openpyxl
 import pandas as pd
@@ -89,6 +90,28 @@ def init_db():
         subject TEXT NOT NULL,
         role_type TEXT NOT NULL,
         FOREIGN KEY(teacher_id) REFERENCES teachers(id)
+    )''')
+
+    # 5. Attendance table (for future/live Attendance module)
+    c.execute('''CREATE TABLE IF NOT EXISTS attendance (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        admission_no TEXT NOT NULL,
+        class_name TEXT NOT NULL,
+        attendance_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Present',
+        term TEXT,
+        year INTEGER
+    )''')
+
+    # 6. Fees table (for future/live Fees Management module)
+    c.execute('''CREATE TABLE IF NOT EXISTS fees (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        admission_no TEXT NOT NULL,
+        amount_paid INTEGER NOT NULL DEFAULT 0,
+        balance INTEGER NOT NULL DEFAULT 0,
+        term TEXT,
+        year INTEGER,
+        updated_at TEXT
     )''')
 
     conn.commit()
@@ -452,10 +475,298 @@ backup_database()
 def home():
     if "admin" not in session: 
         return redirect(url_for("login"))
+
     conn = sqlite3.connect(DB_NAME)
-    total = conn.execute("SELECT COUNT(*) FROM students WHERE COALESCE(is_flagged, 0) = 0").fetchone()[0]
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    settings_row = cursor.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
+    current_term = settings_row['current_term'] if settings_row else 'Term 1'
+    current_year = int(settings_row['current_year']) if settings_row else 2026
+
+    next_term_row = cursor.execute("SELECT value FROM system_config WHERE key = 'next_term_date'").fetchone()
+    next_term_date = next_term_row['value'] if next_term_row and next_term_row['value'] else 'TBA'
+
+    active_students = cursor.execute(
+        "SELECT * FROM students WHERE COALESCE(is_flagged, 0) = 0 ORDER BY id DESC"
+    ).fetchall()
+    total = len(active_students)
+
+    distinct_classes = cursor.execute(
+        "SELECT COUNT(DISTINCT TRIM(class_name)) as cnt FROM students WHERE COALESCE(is_flagged, 0) = 0 AND TRIM(COALESCE(class_name, '')) != ''"
+    ).fetchone()
+    total_classes = distinct_classes['cnt'] if distinct_classes and distinct_classes['cnt'] else 0
+
+    teachers_row = cursor.execute("SELECT COUNT(*) as cnt FROM teachers").fetchone()
+    total_teachers = teachers_row['cnt'] if teachers_row else 0
+
+    term_marks = cursor.execute("""
+        SELECT m.admission_no, TRIM(m.subject) as subject, m.exam_type, m.score, s.class_name, s.name
+        FROM marks m
+        JOIN students s ON TRIM(m.admission_no) = TRIM(s.admission_no)
+        WHERE COALESCE(s.is_flagged, 0) = 0 AND m.term = ? AND m.year = ? AND m.score IS NOT NULL
+    """, (current_term, current_year)).fetchall()
+
+    assessed_count = len(term_marks)
+    all_scores = [float(r['score']) for r in term_marks if r['score'] is not None]
+    average_score = round(sum(all_scores) / len(all_scores), 1) if all_scores else 0.0
+
+    # Stage averages (BOT, MOT, EOT)
+    stage_buckets = {'BOT': [], 'MOT': [], 'EOT': []}
+    subject_buckets = {}
+    student_scores_map = {}
+
+    for r in term_marks:
+        ex = r['exam_type'] if r['exam_type'] else 'BOT'
+        if ex == 'MTC':
+            ex = 'MOT'
+        sc = float(r['score'])
+        if ex in stage_buckets:
+            stage_buckets[ex].append(sc)
+
+        sub = r['subject']
+        if sub in ["Social Studies", "SST", "Social Studies (SST)"]:
+            sub = "Social Studies (SST)"
+        subject_buckets.setdefault(sub, []).append(sc)
+
+        adm = str(r['admission_no']).strip()
+        student_scores_map.setdefault(adm, {
+            'admission_no': adm,
+            'name': r['name'],
+            'class_name': r['class_name'],
+            'scores': [],
+            'aggs': []
+        })
+        student_scores_map[adm]['scores'].append(sc)
+
+        if sc >= 90: agg = 1
+        elif sc >= 80: agg = 2
+        elif sc >= 65: agg = 3
+        elif sc >= 60: agg = 4
+        elif sc >= 55: agg = 5
+        elif sc >= 50: agg = 6
+        elif sc >= 40: agg = 7
+        elif sc >= 30: agg = 8
+        else: agg = 9
+        student_scores_map[adm]['aggs'].append(agg)
+
+    stage_averages = [
+        round(sum(stage_buckets['BOT']) / len(stage_buckets['BOT']), 1) if stage_buckets['BOT'] else 0,
+        round(sum(stage_buckets['MOT']) / len(stage_buckets['MOT']), 1) if stage_buckets['MOT'] else 0,
+        round(sum(stage_buckets['EOT']) / len(stage_buckets['EOT']), 1) if stage_buckets['EOT'] else 0,
+    ]
+
+    subject_labels = list(subject_buckets.keys())[:7]
+    subject_averages = [
+        round(sum(subject_buckets[lbl]) / len(subject_buckets[lbl]), 1) for lbl in subject_labels
+    ]
+
+    div_counts = {'div1': 0, 'div2': 0, 'div3': 0, 'div4': 0, 'div_u': 0, 'div_x': 0}
+    ranked_learners = []
+
+    for st in active_students:
+        adm = str(st['admission_no']).strip()
+        c_name = st['class_name'] or ''
+        c_upper = c_name.strip().upper()
+        c_is_nursery = is_nursery_class(c_upper)
+        c_is_upper = c_upper in ['P4', 'P5', 'P6', 'P7']
+        req_subs = len(SUBJECTS_PRE_PRIMARY) if c_is_nursery else (len(SUBJECTS_P4_P7) if c_is_upper else len(SUBJECTS_P1_P3))
+
+        s_info = student_scores_map.get(adm)
+        if s_info and s_info['scores']:
+            avg_val = round(sum(s_info['scores']) / len(s_info['scores']), 1)
+            tot_agg = sum(s_info['aggs'])
+            has_f9 = 9 in s_info['aggs']
+            missing_sub = len(s_info['scores']) < req_subs
+            div = compute_class_division(c_name, tot_agg, has_f9, missing_sub)
+            ranked_learners.append({
+                'admission_no': adm,
+                'name': st['name'],
+                'class_name': c_name,
+                'avg_score': avg_val,
+                'division': div
+            })
+        else:
+            div = "Div X"
+
+        if div == "Div 1": div_counts['div1'] += 1
+        elif div == "Div 2": div_counts['div2'] += 1
+        elif div == "Div 3": div_counts['div3'] += 1
+        elif div == "Div 4": div_counts['div4'] += 1
+        elif div == "Div U": div_counts['div_u'] += 1
+        else: div_counts['div_x'] += 1
+
+    # School-wide Top Performers:
+    # 1) Select the highest-performing learner from each class.
+    # 2) Rank those class representatives school-wide.
+    # 3) If fewer than five classes have qualifying results, fill the
+    #    remaining places with the next-highest learners overall.
+    ranked_learners.sort(
+        key=lambda x: (-x['avg_score'], x['name'].casefold(), x['admission_no'])
+    )
+
+    class_winners = {}
+    for learner in ranked_learners:
+        class_key = (learner.get('class_name') or '').strip().casefold()
+        if not class_key:
+            class_key = 'unassigned'
+        if class_key not in class_winners:
+            class_winners[class_key] = learner
+
+    top_learners = sorted(
+        class_winners.values(),
+        key=lambda x: (-x['avg_score'], x['name'].casefold(), x['admission_no'])
+    )[:5]
+
+    selected_admissions = {learner['admission_no'] for learner in top_learners}
+    if len(top_learners) < 5:
+        for learner in ranked_learners:
+            if learner['admission_no'] in selected_admissions:
+                continue
+            top_learners.append(learner)
+            selected_admissions.add(learner['admission_no'])
+            if len(top_learners) == 5:
+                break
+
+    # Featured Learner slideshow: shuffle every active learner once per cycle.
+    # Uses the same active_students query already used by this dashboard.
+    featured_students = []
+    for learner in active_students:
+        learner_data = dict(learner)
+        learner_data['photo_url'] = (
+            url_for('static', filename='photos/' + learner_data['photo'])
+            if learner_data.get('photo')
+            else ''
+        )
+        learner_data['profile_url'] = url_for(
+            'student_profile', admission_no=learner_data['admission_no']
+        )
+        featured_students.append(learner_data)
+
+    random.shuffle(featured_students)
+    featured_student = featured_students[0] if featured_students else None
+
     conn.close()
-    return render_template("home.html", total=total)
+
+    return render_template(
+        "home.html",
+        total=total,
+        total_classes=total_classes,
+        total_teachers=total_teachers,
+        assessed_count=assessed_count,
+        average_score=average_score,
+        stage_averages=stage_averages,
+        div_counts=div_counts,
+        top_learners=top_learners,
+        featured_student=dict(featured_student) if featured_student else None,
+        featured_students=featured_students,
+        subject_labels=subject_labels,
+        subject_averages=subject_averages,
+        current_term=current_term,
+        current_year=current_year,
+        next_term_date=next_term_date,
+    )
+
+@app.route('/attendance', methods=['GET', 'POST'])
+def attendance():
+    if "admin" not in session:
+        return redirect(url_for("login"))
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    selected_class = request.args.get('class_name', 'P1')
+    selected_date = request.args.get('date', datetime.now().strftime('%Y-%m-%d'))
+
+    if request.method == 'POST':
+        selected_class = request.form.get('class_name', 'P1')
+        selected_date = request.form.get('date', datetime.now().strftime('%Y-%m-%d'))
+        s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
+        c_term = s_row['current_term'] if s_row else 'Term 1'
+        c_year = int(s_row['current_year']) if s_row else 2026
+
+        conn.execute(
+            "DELETE FROM attendance WHERE class_name = ? AND attendance_date = ?",
+            (selected_class, selected_date)
+        )
+        for key, val in request.form.items():
+            if key.startswith("status__"):
+                adm_no = key.replace("status__", "", 1).strip()
+                status_val = val.strip() if val else "Present"
+                conn.execute("""
+                    INSERT INTO attendance (admission_no, class_name, attendance_date, status, term, year)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (adm_no, selected_class, selected_date, status_val, c_term, c_year))
+        conn.commit()
+        flash(f"Attendance saved for {selected_class} on {selected_date}.", "success")
+
+    learners = conn.execute(
+        "SELECT * FROM students WHERE class_name = ? AND COALESCE(is_flagged, 0) = 0 ORDER BY name ASC",
+        (selected_class,)
+    ).fetchall()
+    records = conn.execute(
+        "SELECT admission_no, status FROM attendance WHERE class_name = ? AND attendance_date = ?",
+        (selected_class, selected_date)
+    ).fetchall()
+    status_map = {r['admission_no']: r['status'] for r in records}
+    conn.close()
+
+    return render_template(
+        "attendance.html",
+        learners=learners,
+        selected_class=selected_class,
+        selected_date=selected_date,
+        status_map=status_map
+    )
+
+@app.route('/class-rankings')
+def class_rankings():
+    if "admin" not in session:
+        return redirect(url_for("login"))
+    return redirect(url_for("performance"))
+
+@app.route('/subjects')
+def subjects_directory():
+    if "admin" not in session:
+        return redirect(url_for("login"))
+    return render_template(
+        "subjects.html",
+        subjects_pre_primary=SUBJECTS_PRE_PRIMARY,
+        subjects_p1_p3=SUBJECTS_P1_P3,
+        subjects_p4_p7=SUBJECTS_P4_P7
+    )
+
+@app.route('/fees', methods=['GET', 'POST'])
+def fees_management():
+    if "admin" not in session:
+        return redirect(url_for("login"))
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
+    c_term = s_row['current_term'] if s_row else 'Term 1'
+    c_year = int(s_row['current_year']) if s_row else 2026
+
+    if request.method == 'POST':
+        adm_no = request.form.get('admission_no', '').strip()
+        amount_paid = int(request.form.get('amount_paid', 0) or 0)
+        balance = int(request.form.get('balance', 0) or 0)
+        if adm_no:
+            conn.execute("""
+                INSERT INTO fees (admission_no, amount_paid, balance, term, year, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (adm_no, amount_paid, balance, c_term, c_year, datetime.now().strftime('%Y-%m-%d %H:%M')))
+            conn.commit()
+            flash(f"Fee record updated for {adm_no}.", "success")
+
+    fee_rows = conn.execute("""
+        SELECT f.*, s.name, s.class_name
+        FROM fees f
+        LEFT JOIN students s ON TRIM(f.admission_no) = TRIM(s.admission_no)
+        ORDER BY f.id DESC
+    """).fetchall()
+    conn.close()
+
+    return render_template("fees.html", fee_rows=fee_rows, current_term=c_term, current_year=c_year)
 
 @app.route('/admin/dashboard', methods=['GET', 'POST'])
 def admin_dashboard():
@@ -466,7 +777,6 @@ def admin_dashboard():
     if not session.get("admin_verified"):
         if request.method == "POST":
             entered_pin = request.form.get("admin_pin", "").strip()
-            # You can use the stored password or a dedicated admin PIN
             conn = sqlite3.connect(DB_NAME)
             conn.row_factory = sqlite3.Row
             row = conn.execute("SELECT value FROM system_config WHERE key = 'admin_password'").fetchone()
@@ -479,7 +789,6 @@ def admin_dashboard():
             else:
                 flash("Incorrect Admin Password!", "danger")
         
-        # Render a simple password entry screen for the Admin Panel
         return render_template("admin_pin_login.html")
 
     conn = sqlite3.connect(DB_NAME)
@@ -492,11 +801,9 @@ def admin_dashboard():
     cursor.execute("SELECT current_year, current_term FROM system_settings WHERE id = 1")
     settings = cursor.fetchone()
     
-    # Fetch the last saved raw date for the admin dashboard form input
     row_raw = cursor.execute("SELECT value FROM system_config WHERE key = 'next_term_date_raw'").fetchone()
     next_term_raw = row_raw['value'] if row_raw else ''
     
-    # Fetch the formatted display date for the reference box
     row_fmt = cursor.execute("SELECT value FROM system_config WHERE key = 'next_term_date'").fetchone()
     next_term_formatted = row_fmt['value'] if row_fmt else 'Not Set'
     
@@ -506,9 +813,24 @@ def admin_dashboard():
                            settings=settings,
                            next_term_raw=next_term_raw,
                            next_term_formatted=next_term_formatted)
+
 # ==============================================================================
 # STUDENT MANAGEMENT ROUTES
 # ==============================================================================
+
+CLASS_DISPLAY_ORDER = [
+    'BABY', 'BABY CLASS',
+    'MIDDLE', 'MIDDLE CLASS',
+    'TOP', 'TOP CLASS',
+    'P1', 'P.1', 'P2', 'P.2', 'P3', 'P.3',
+    'P4', 'P.4', 'P5', 'P.5', 'P6', 'P.6', 'P7', 'P.7'
+]
+
+def get_class_sort_index(class_name):
+    c_up = str(class_name or '').strip().upper()
+    if c_up in CLASS_DISPLAY_ORDER:
+        return (0, CLASS_DISPLAY_ORDER.index(c_up), c_up)
+    return (1, 999, c_up)
 
 @app.route('/students', methods=['GET', 'POST'])
 def students():
@@ -524,16 +846,46 @@ def students():
         query = """
             SELECT * FROM students 
             WHERE name LIKE ? OR admission_no LIKE ? 
-            ORDER BY class_name, name
+            ORDER BY name ASC
         """
         search_param = f"%{search_query}%"
         students_rows = conn.execute(query, (search_param, search_param)).fetchall()
     else:
-        query = "SELECT * FROM students ORDER BY class_name, name"
+        query = "SELECT * FROM students ORDER BY name ASC"
         students_rows = conn.execute(query).fetchall()
         
     conn.close()
-    return render_template("students.html", students=students_rows, search_query=search_query)
+
+    # Group learners strictly by non-empty classes so empty classes never appear after search
+    grouped_map = {}
+    for row in students_rows:
+        st = dict(row)
+        c_name = (st.get('class_name') or 'Unassigned').strip()
+        if c_name not in grouped_map:
+            grouped_map[c_name] = {
+                'class_name': c_name,
+                'learners': [],
+                'boys': 0,
+                'girls': 0
+            }
+        grouped_map[c_name]['learners'].append(st)
+        g = str(st.get('gender') or '').strip().lower()
+        if g in ['male', 'boy', 'm']:
+            grouped_map[c_name]['boys'] += 1
+        elif g in ['female', 'girl', 'f']:
+            grouped_map[c_name]['girls'] += 1
+
+    grouped_classes = sorted(
+        [grp for grp in grouped_map.values() if len(grp['learners']) > 0],
+        key=lambda g: get_class_sort_index(g['class_name'])
+    )
+
+    return render_template(
+        "students.html",
+        students=students_rows,
+        grouped_classes=grouped_classes,
+        search_query=search_query
+    )
 
 @app.route('/enrollment', methods=['GET', 'POST'])
 def enrollment():
@@ -664,7 +1016,6 @@ def edit_student(id):
             conn.close()
             return "Error: Student record no longer exists.", 404
 
-        # Fall back to existing database value if form field is missing or empty
         name = request.form.get('name', '').strip() or student['name']
         class_name = request.form.get('class_name', '').strip() or student['class_name']
         gender = request.form.get('gender', '').strip() or student['gender']
@@ -709,23 +1060,75 @@ def student_profile(admission_no):
     is_nursery = is_nursery_class(class_name)
     is_lower_primary = class_name in ['P.1', 'P.2', 'P.3', 'P1', 'P2', 'P3']
 
-    selected_exam = request.args.get('exam_type', 'BOT')
-    
-    marks_data = conn.execute(
-        "SELECT subject, score FROM marks WHERE admission_no = ? AND exam_type = ?", 
-        (admission_no, selected_exam)
-    ).fetchall()
-    
+    s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
+    default_term = s_row['current_term'] if s_row else 'Term 1'
+    default_year = int(s_row['current_year']) if s_row else 2026
+
+    selected_exam = request.args.get('exam_type', 'BOT').strip().upper()
+    if selected_exam in ['MTC', 'MID', 'MID-TERM', 'MOT']:
+        selected_exam = 'MOT'
+    elif selected_exam in ['EOT', 'END', 'END-OF-TERM']:
+        selected_exam = 'EOT'
+    else:
+        selected_exam = 'BOT'
+
+    selected_term = request.args.get('term', default_term).strip()
+    try:
+        selected_year = int(request.args.get('year', default_year))
+    except (ValueError, TypeError):
+        selected_year = default_year
+
+    exam_types_to_match = ('MOT', 'MTC') if selected_exam == 'MOT' else (selected_exam,)
+    placeholders = ','.join('?' for _ in exam_types_to_match)
+
+    marks_data = conn.execute(f"""
+        SELECT TRIM(subject) as subject, score, exam_type
+        FROM marks
+        WHERE TRIM(admission_no) = ?
+          AND exam_type IN ({placeholders})
+          AND term = ?
+          AND year = ?
+    """, (str(admission_no).strip(), *exam_types_to_match, selected_term, selected_year)).fetchall()
+
+    # Deduplicate by normalized subject name so repeating terms/aliases never duplicate rows or inflate totals
+    deduped_marks = {}
+    for m in marks_data:
+        raw_sub = (m['subject'] or '').strip()
+        sub_low = raw_sub.lower()
+        if sub_low in ["social studies", "sst", "social studies (sst)"]:
+            norm_sub = "Social Studies (SST)"
+        elif sub_low in ["science", "integrated science"]:
+            norm_sub = "Integrated Science"
+        else:
+            norm_sub = raw_sub
+
+        # Prefer exact 'MOT' over legacy 'MTC' if both exist
+        if norm_sub not in deduped_marks or (m['exam_type'] == 'MOT' and deduped_marks[norm_sub]['exam_type'] != 'MOT'):
+            deduped_marks[norm_sub] = {'subject': norm_sub, 'score': m['score'], 'exam_type': m['exam_type']}
+
+    expected_subjects = (
+        SUBJECTS_PRE_PRIMARY if is_nursery
+        else (SUBJECTS_P1_P3 if is_lower_primary else SUBJECTS_P4_P7)
+    )
+    ordered_items = []
+    for sub in expected_subjects:
+        if sub in deduped_marks:
+            ordered_items.append(deduped_marks[sub])
+    for sub, item in deduped_marks.items():
+        if sub not in expected_subjects:
+            ordered_items.append(item)
+
     report_cards = []
     total_marks = 0
     total_aggregates = 0
     has_marks = False
     has_missing_mark = False
-    
-    for m in marks_data:
+    has_f9 = False
+
+    for m in ordered_items:
         has_marks = True
         score = m['score']
-        
+
         if score is None or str(score).strip() == '':
             has_missing_mark = True
             report_cards.append({
@@ -737,55 +1140,51 @@ def student_profile(admission_no):
             })
             continue
 
-        score = float(score)
-        total_marks += score
-        
-        if score >= 90: grade, agg, comment = "D1", 1, "Excellent performance, keep it up!"
-        elif score >= 80: grade, agg, comment = "D2", 2, "Very good work, aim higher."
-        elif score >= 65: grade, agg, comment = "C3", 3, "Good attempt, maintain the focus."
-        elif score >= 60: grade, agg, comment = "C4", 4, "A steady performance, try to improve."
-        elif score >= 55: grade, agg, comment = "C5", 5, "Fair results, more effort needed."
-        elif score >= 50: grade, agg, comment = "C6", 6, "You can do better with more practice."
-        elif score >= 40: grade, agg, comment = "P7", 7, "Below average, put in more hours."
-        elif score >= 30: grade, agg, comment = "P8", 8, "Weak performance, consult your teacher."
+        score_val = float(score)
+        total_marks += score_val
+
+        if score_val >= 90: grade, agg, comment = "D1", 1, "Excellent performance, keep it up!"
+        elif score_val >= 80: grade, agg, comment = "D2", 2, "Very good work, aim higher."
+        elif score_val >= 65: grade, agg, comment = "C3", 3, "Good attempt, maintain the focus."
+        elif score_val >= 60: grade, agg, comment = "C4", 4, "A steady performance, try to improve."
+        elif score_val >= 55: grade, agg, comment = "C5", 5, "Fair results, more effort needed."
+        elif score_val >= 50: grade, agg, comment = "C6", 6, "You can do better with more practice."
+        elif score_val >= 40: grade, agg, comment = "P7", 7, "Below average, put in more hours."
+        elif score_val >= 30: grade, agg, comment = "P8", 8, "Weak performance, consult your teacher."
         else: grade, agg, comment = "F9", 9, "Very poor, serious improvement required."
-            
+
+        if agg == 9:
+            has_f9 = True
         total_aggregates += agg
 
         report_cards.append({
             'subject': m['subject'],
-            'score': int(score) if score.is_integer() else score,
+            'score': int(score_val) if score_val.is_integer() else score_val,
             'agg': agg,
             'grade': grade,
             'comment': comment
         })
-        
+
     if not has_marks:
         division = "N/A"
-    elif is_nursery:
-        if has_missing_mark or len(report_cards) < len(SUBJECTS_PRE_PRIMARY):
-            division = "Division X"
-        else:
-            division = get_nursery_division(total_aggregates).replace("Div ", "Division ")
     elif is_lower_primary:
         division = "N/A"
-    elif has_missing_mark or len(report_cards) < 4:
-        division = "Division X"
-    elif 6 <= total_aggregates <= 18: division = "Division 1"
-    elif 19 <= total_aggregates <= 36: division = "Division 2"
-    elif 37 <= total_aggregates <= 42: division = "Division 3"
-    elif 43 <= total_aggregates <= 48: division = "Division 4"
-    else: division = "Division U"
-        
+    else:
+        missing_any = has_missing_mark or len(report_cards) < len(expected_subjects)
+        div_short = compute_class_division(class_name, total_aggregates, has_f9=has_f9, missing_any_subject=missing_any)
+        division = div_short.replace("Div ", "Division ") if div_short.startswith("Div ") else div_short
+
     conn.close()
-    
+
     return render_template('student_profile.html', 
                            student=student, 
                            report_cards=report_cards, 
-                           total_marks=total_marks, 
+                           total_marks=int(total_marks) if float(total_marks).is_integer() else total_marks, 
                            total_aggregates=total_aggregates if not has_missing_mark else "X", 
                            division=division,
                            selected_exam=selected_exam,
+                           selected_term=selected_term,
+                           selected_year=selected_year,
                            is_lower_primary=is_lower_primary)
 
 @app.route('/check_admission_no', methods=['GET'])
@@ -851,13 +1250,11 @@ def student_history(adm_no):
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
     
-    # 1. Fetch Student Details
     student = conn.execute("SELECT * FROM students WHERE admission_no = ?", (adm_no,)).fetchone()
     if not student:
         conn.close()
         return "Student not found", 404
         
-    # 2. Fetch all historical marks sorted chronologically
     history_records = conn.execute("""
         SELECT year, term, exam_type, subject, score 
         FROM marks 
@@ -873,7 +1270,6 @@ def student_history(adm_no):
     
     conn.close()
     
-    # Organize history into nested dictionary for clean HTML rendering: {year: {term: {subject: score}}}
     organized_history = {}
     for r in history_records:
         yr = r['year']
@@ -903,7 +1299,6 @@ def manage_marks():
     subjects_p4_p7 = ["English", "Mathematics", "Integrated Science", "Social Studies (SST)"]
     subjects_pre_primary = ["Language I", "Numbers", "Language II", "Social Development", "Health Habits"]
 
-    # Fallback to system settings if term/year aren't explicitly passed
     s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
     default_term = s_row['current_term'] if s_row else 'Term 1'
     default_year = int(s_row['current_year']) if s_row else 2026
@@ -925,7 +1320,6 @@ def manage_marks():
                     clean_adm = adm_no.strip()
                     clean_sub = sub.strip()
 
-                    # Delete existing mark scoped strictly to the selected term and year
                     conn.execute("""
                         DELETE FROM marks 
                         WHERE TRIM(admission_no) = ? 
@@ -949,7 +1343,6 @@ def manage_marks():
         conn.close()
         return redirect(url_for('manage_marks', class_name=class_name, exam_type=exam_type, term=selected_term, year=selected_year))
 
-    # GET Request Handling
     selected_class = request.args.get('class_name', 'P1')
     selected_exam = request.args.get('exam_type', 'BOT') 
     selected_term = request.args.get('term', default_term)
@@ -968,7 +1361,6 @@ def manage_marks():
     for s in students_rows:
         s_dict = dict(s)
         
-        # Pull marks strictly matching selected class, exam, term, and year
         marks_rows = conn.execute("""
             SELECT TRIM(subject) as clean_sub, exam_type, score 
             FROM marks 
@@ -1127,12 +1519,10 @@ def report_cards_dashboard():
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
 
-    # Fetch default settings
     s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
     default_term = s_row['current_term'] if s_row else 'Term 1'
     default_year = int(s_row['current_year']) if s_row else 2026
 
-    # Get dropdown selections from URL args
     selected_class = request.args.get('class_name', '')
     selected_term = request.args.get('term', default_term)
     
@@ -1175,7 +1565,6 @@ def print_report(id):
     default_term = settings_row['current_term'] if settings_row else 'Term 1'
     default_year = str(settings_row['current_year']) if settings_row else '2026'
 
-    # Retrieve selected term and year from request parameters or fall back to system defaults
     raw_term = request.args.get('term', default_term)
     current_term = raw_term.replace('+', ' ').strip()
     current_year = str(request.args.get('year', default_year)).strip()
@@ -1230,7 +1619,6 @@ def print_report(id):
 
     if class_adm_nos:
         placeholders = ','.join('?' for _ in class_adm_nos)
-        # FILTERED BY SELECTED TERM AND YEAR
         query_params = class_adm_nos + [current_term, str(current_year)]
         class_marks = conn.execute(f"""
             SELECT TRIM(admission_no) as adm_no, TRIM(subject) as clean_sub, score, exam_type 
@@ -1352,7 +1740,6 @@ def print_report(id):
             'position': pos
         }
 
-    # --- DYNAMIC REMARKS GENERATOR ---
     eot_data = report_cards.get('EOT', {})
     eot_div = str(eot_data.get('division', '-')).strip()
     ct_comment, ht_comment = get_report_remarks(eot_div, current_term, selected_class)
@@ -1380,7 +1767,6 @@ def print_report(id):
     )
 
 
-
 @app.route('/print_class_reports/<string:class_name>')
 def print_class_reports(class_name):
     if "admin" not in session: 
@@ -1389,7 +1775,6 @@ def print_class_reports(class_name):
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
 
-    # Inside def print_class_reports(class_name):
     settings_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
     default_term = settings_row['current_term'] if settings_row else 'Term 1'
     default_year = str(settings_row['current_year']) if settings_row else '2026'
@@ -1445,7 +1830,6 @@ def print_class_reports(class_name):
 
     if class_adm_nos:
         placeholders = ','.join('?' for _ in class_adm_nos)
-        # FILTERED BY SELECTED TERM AND YEAR
         query_params = class_adm_nos + [current_term, str(current_year)]
         class_marks = conn.execute(f"""
             SELECT TRIM(admission_no) as adm_no, TRIM(subject) as clean_sub, score, exam_type 
@@ -1600,7 +1984,6 @@ def print_class_reports(class_name):
                 'position': pos
             }
 
-        # --- DYNAMIC REMARKS GENERATOR (HANDLES DIV X & ABSENTEEISM) ---
         eot_data = report_cards.get('EOT', {})
         eot_div = str(eot_data.get('division', '-')).strip()
         ct_comment, ht_comment = get_report_remarks(eot_div, current_term, class_name)
@@ -1648,7 +2031,6 @@ def performance():
     classes_rows = conn.execute("SELECT DISTINCT class_name FROM students WHERE COALESCE(is_flagged, 0) = 0 ORDER BY class_name").fetchall()
     classes = [c['class_name'] for c in classes_rows]
 
-    # Fetch default settings for term/year fallbacks
     s_row = conn.execute("SELECT current_term, current_year FROM settings WHERE id = 1").fetchone()
     default_term = s_row['current_term'] if s_row else 'Term 1'
     default_year = int(s_row['current_year']) if s_row else 2026
@@ -1947,251 +2329,386 @@ def performance():
 
 @app.route('/admin/reports')
 def performance_reports():
-    if "admin" not in session: 
+    """Whole-school academic reports: individual and comparative assessment analysis."""
+    if "admin" not in session:
         return redirect(url_for("login"))
 
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
-    
-    cursor.execute("SELECT current_year, current_term FROM system_settings WHERE id = 1")
-    settings = cursor.fetchone()
-    year = settings['current_year'] if settings else 2026
-    term = settings['current_term'] if settings else 'Term 1'
-    
-    selected_exam = request.args.get('exam_type', 'MOT')
+    cur = conn.cursor()
+    cur.execute("SELECT current_year, current_term FROM system_settings WHERE id = 1")
+    settings = cur.fetchone()
+    default_year = settings["current_year"] if settings else datetime.now().year
+    default_term = settings["current_term"] if settings else "Term 1"
 
-    cursor.execute("SELECT admission_no, name, class_name FROM students WHERE COALESCE(is_flagged, 0) = 0")
-    students_list = cursor.fetchall()
-    student_map = {s['admission_no']: {'name': s['name'], 'class_name': s['class_name']} for s in students_list}
-    
-    teacher_map = {}
+    cur.execute("SELECT DISTINCT year FROM marks WHERE year IS NOT NULL ORDER BY year DESC")
+    years = [r["year"] for r in cur.fetchall()]
+    if default_year not in years:
+        years.insert(0, default_year)
     try:
-        cursor.execute("""
-            SELECT allocations.class_name, allocations.subject, teachers.name as teacher_name 
-            FROM allocations 
-            LEFT JOIN teachers ON allocations.teacher_id = teachers.id
-        """)
-        for row in cursor.fetchall():
-            teacher_map[(row['class_name'], row['subject'])] = row['teacher_name']
-    except sqlite3.OperationalError:
-        pass
+        selected_year = int(request.args.get("year", default_year))
+    except (TypeError, ValueError):
+        selected_year = int(default_year)
+    cur.execute("SELECT DISTINCT term FROM marks WHERE term IS NOT NULL AND TRIM(term) != ''")
+    terms = [r["term"] for r in cur.fetchall()]
+    terms.sort(key=lambda x: {"term 1": 1, "term 2": 2, "term 3": 3}.get(str(x).lower(), 99))
+    if default_term not in terms:
+        terms.insert(0, default_term)
+    selected_term = request.args.get("term", default_term)
+    if selected_term not in terms:
+        selected_term = default_term
+
+    mode = request.args.get("mode", "single").lower()
+    if mode not in ("single", "compare"):
+        mode = "single"
+
+    def exam_name(value):
+        value = str(value or "BOT").strip().upper().replace("_", "-")
+        if value in ("MTC", "MID", "MIDTERM", "MID-TERM", "MIDDLE", "MOT"):
+            return "MOT"
+        if value in ("EOD", "END", "ENDTERM", "END-TERM", "EOT"):
+            return "EOT"
+        return "BOT" if value in ("BOT", "BEGINNING", "BEGINNING-OF-TERM") else value
+
+    exams = ("BOT", "MOT", "EOT")
+    selected_exam = exam_name(request.args.get("exam_type", "BOT"))
+    if selected_exam not in exams:
+        selected_exam = "BOT"
+    compare_from = exam_name(request.args.get("compare_from", "BOT"))
+    compare_to = exam_name(request.args.get("compare_to", "MOT"))
+    if compare_from not in exams: compare_from = "BOT"
+    if compare_to not in exams: compare_to = "MOT"
+    compare_all = request.args.get("compare_all", "0") == "1"
+
+    cur.execute("""SELECT admission_no, name, class_name FROM students
+                   WHERE COALESCE(is_flagged, 0) = 0
+                     AND COALESCE(TRIM(admission_no), '') != ''
+                     AND COALESCE(TRIM(class_name), '') != ''""")
+    student_rows = cur.fetchall()
+    students = {r["admission_no"]: {"name": r["name"] or "Unnamed learner", "class_name": r["class_name"]}
+                for r in student_rows}
+    enrolled = {}
+    for adm, student in students.items():
+        enrolled.setdefault(student["class_name"], set()).add(adm)
 
     try:
-        cursor.execute("SELECT admission_no, subject, score, exam_type FROM marks WHERE year = ? AND term = ?", (year, term))
-        all_marks = cursor.fetchall()
+        cur.execute("""SELECT a.class_name, a.subject,
+                         COALESCE(t.name, a.teacher_name, 'Unassigned') AS teacher_name
+                         FROM allocations a LEFT JOIN teachers t ON a.teacher_id=t.id""")
+        teachers = {(r["class_name"], r["subject"]): r["teacher_name"] for r in cur.fetchall()}
     except sqlite3.OperationalError:
-        try:
-            cursor.execute("SELECT admission_no, subject, score, exam_type FROM marks")
-            all_marks = cursor.fetchall()
-        except sqlite3.OperationalError:
-            all_marks = []
-            
+        teachers = {}
+    cur.execute("SELECT admission_no, subject, score, exam_type FROM marks WHERE year=? AND term=?",
+                (selected_year, selected_term))
+    mark_rows = cur.fetchall()
     conn.close()
 
-    def get_subject_aggregate(score):
-        if score is None or str(score).strip() == '': return 'X'
-        try: val = float(score)
-        except ValueError: return 'X'
-        if val >= 90: return 1
-        elif val >= 80: return 2
-        elif val >= 65: return 3
-        elif val >= 60: return 4
-        elif val >= 55: return 5
-        elif val >= 50: return 6
-        elif val >= 40: return 7
-        elif val >= 30: return 8
-        else: return 9
-
-    class_students = {}
-    chart_trends = {}
-
-    for r in all_marks:
-        adm = r['admission_no']
-        if adm not in student_map: continue
-        c_name = student_map[adm]['class_name']
-        if not c_name: continue
-
-        ex_type = r['exam_type'] if r['exam_type'] else 'BOT'
-        if ex_type == 'MTC': ex_type = 'MOT'
-
-        if c_name not in chart_trends:
-            chart_trends[c_name] = {'BOT': [], 'MOT': [], 'EOT': []}
-        
+    # Normalise legacy exam labels and retain valid numeric scores only.
+    marks = {exam: {} for exam in exams}
+    for row in mark_rows:
+        adm, exam = row["admission_no"], exam_name(row["exam_type"])
+        if adm not in students or exam not in exams:
+            continue
         try:
-            val = float(r['score'])
-            if ex_type in chart_trends[c_name]:
-                chart_trends[c_name][ex_type].append(val)
-        except (ValueError, TypeError):
-            pass
+            score = float(row["score"])
+        except (TypeError, ValueError):
+            continue
+        if 0 <= score <= 100:
+            marks[exam].setdefault(adm, {})[row["subject"]] = score
 
-        if ex_type == selected_exam:
-            if c_name not in class_students:
-                class_students[c_name] = {}
-            if adm not in class_students[c_name]:
-                class_students[c_name][adm] = {'name': student_map[adm]['name'], 'scores': [], 'subjects': []}
-            class_students[c_name][adm]['scores'].append(r['score'])
-            class_students[c_name][adm]['subjects'].append((r['subject'], r['score']))
+    def avg(values):
+        return sum(values) / len(values) if values else None
 
-    ranked_classes = []
-    
-    for c_name, st_dict in class_students.items():
-        total_class_score = 0
-        total_class_subs = 0
-        divs = {'div1': 0, 'div2': 0, 'div3': 0, 'div4': 0, 'div_u': 0, 'div_x': 0}
-        
-        learner_rankings = []
-        subject_performance = {}
+    def division(class_name, subject_scores):
+        upper = str(class_name).strip().upper()
+        required = (SUBJECTS_PRE_PRIMARY if is_nursery_class(upper) else
+                    SUBJECTS_P4_P7 if upper in ("P4", "P5", "P6", "P7") else SUBJECTS_P1_P3)
+        if any(subject not in subject_scores for subject in required):
+            return "Div X"
+        aggs = []
+        for subject in required:
+            score = subject_scores[subject]
+            aggs.append(1 if score >= 90 else 2 if score >= 80 else 3 if score >= 65 else
+                        4 if score >= 60 else 5 if score >= 55 else 6 if score >= 50 else
+                        7 if score >= 40 else 8 if score >= 30 else 9)
+        total, has_f9 = sum(aggs), 9 in aggs
+        if is_nursery_class(upper):
+            return get_nursery_division(total)
+        if upper in ("P4", "P5", "P6", "P7"):
+            if total <= 12 and not has_f9: return "Div 1"
+            if total <= 24: return "Div 2"
+            if total <= 28: return "Div 3"
+            if total <= 32: return "Div 4"
+            return "Div U"
+        base = 1 if 6 <= total <= 18 else 2 if 19 <= total <= 36 else 3 if 37 <= total <= 42 else 4 if 43 <= total <= 48 else "U"
+        if has_f9 and base in (1, 2, 3): base += 1
+        return f"Div {base}" if base != "U" else "Div U"
 
-        c_upper = str(c_name).strip().upper()
-        c_is_nursery = is_nursery_class(c_upper)
-        c_is_upper = c_upper in ['P4', 'P5', 'P6', 'P7']
-        req_subs = len(SUBJECTS_PRE_PRIMARY) if c_is_nursery else (len(SUBJECTS_P4_P7) if c_is_upper else len(SUBJECTS_P1_P3))
+    def build_summary(exam):
+        class_data, all_averages, all_subjects, assessed = [], [], {}, set()
+        divisions = {d: 0 for d in ("Div 1", "Div 2", "Div 3", "Div 4", "Div U", "Div X")}
+        for class_name, ids in sorted(enrolled.items()):
+            learners, subject_values, class_divisions = [], {}, dict.fromkeys(divisions, 0)
+            for adm in ids:
+                subject_scores = marks[exam].get(adm, {})
+                learner_avg = avg(list(subject_scores.values()))
+                if learner_avg is None: continue
+                assessed.add(adm); all_averages.append(learner_avg)
+                learners.append({"name": students[adm]["name"], "average": round(learner_avg, 1), "subjects": len(subject_scores)})
+                div = division(class_name, subject_scores)
+                class_divisions[div] = class_divisions.get(div, 0) + 1
+                divisions[div] = divisions.get(div, 0) + 1
+                for subject, score in subject_scores.items():
+                    subject_values.setdefault(subject, []).append(score)
+                    all_subjects.setdefault(subject, []).append(score)
+            learners.sort(key=lambda x: x["average"], reverse=True)
+            subject_rows = [{"subject": sub, "average": round(avg(vals), 1), "count": len(vals),
+                             "teacher": teachers.get((class_name, sub), "Unassigned")}
+                            for sub, vals in subject_values.items()]
+            subject_rows.sort(key=lambda x: x["average"], reverse=True)
+            class_data.append({"class_name": class_name, "enrolled": len(ids), "assessed": len(learners),
+                               "coverage": round(100 * len(learners) / len(ids), 1) if ids else 0,
+                               "average": round(avg([x["average"] for x in learners]), 1) if learners else None,
+                               "divisions": class_divisions, "top_learners": learners[:3], "subjects": subject_rows})
+        class_data.sort(key=lambda x: (x["average"] is None, -(x["average"] or 0)))
+        for i, item in enumerate(class_data, 1): item["rank"] = i if item["average"] is not None else "—"
+        subjects = [{"subject": sub, "average": round(avg(vals), 1), "count": len(vals)}
+                    for sub, vals in all_subjects.items()]
+        subjects.sort(key=lambda x: x["average"], reverse=True)
+        total_enrolled, total_assessed = len(students), len(assessed)
+        top = [{"name": students[a]["name"], "class_name": students[a]["class_name"],
+                "average": round(avg(list(marks[exam][a].values())), 1)} for a in assessed]
+        top.sort(key=lambda x: x["average"], reverse=True)
+        return {"exam": exam, "classes": class_data, "subjects": subjects,
+                "school_average": round(avg(all_averages), 1) if all_averages else None,
+                "enrolled": total_enrolled, "assessed": total_assessed,
+                "coverage": round(100 * total_assessed / total_enrolled, 1) if total_enrolled else 0,
+                "divisions": divisions, "top_learners": top[:10]}
 
-        for adm, sdata in st_dict.items():
-            aggs = [get_subject_aggregate(scr) for scr in sdata['scores']]
-            valid_scores = [float(s) for s in sdata['scores'] if s is not None and str(s).replace('.','',1).isdigit()]
-            st_total = sum(valid_scores)
-            has_f9 = (9 in aggs)
-            
-            if 'X' in aggs or len(aggs) < req_subs:
-                division = "Div X"
-            elif c_is_nursery:
-                division = get_nursery_division(sum(aggs))
-            elif c_is_upper:
-                sum_agg = sum(aggs)
-                if sum_agg <= 12 and not has_f9: division = "Div 1"
-                elif sum_agg <= 24: division = "Div 2"
-                elif sum_agg <= 28: division = "Div 3"
-                elif sum_agg <= 32: division = "Div 4"
-                else: division = "U"
-            else:
-                sum_agg = sum(aggs)
-                if 6 <= sum_agg <= 18: base_div = 1
-                elif 19 <= sum_agg <= 36: base_div = 2
-                elif 37 <= sum_agg <= 42: base_div = 3
-                elif 43 <= sum_agg <= 48: base_div = 4
-                else: base_div = "U"
+    summaries = {exam: build_summary(exam) for exam in exams}
+    current_summary = summaries[selected_exam]
+    comparison_rows, comparison_subjects = [], []
+    pairs = [("BOT", "MOT"), ("MOT", "EOT"), ("BOT", "EOT")] if compare_all else [(compare_from, compare_to)]
+    if mode == "compare":
+        for first, second in pairs:
+            matched = [(a, avg(list(marks[first][a].values())), avg(list(marks[second][a].values())))
+                       for a in students if a in marks[first] and a in marks[second]]
+            matched = [x for x in matched if x[1] is not None and x[2] is not None]
+            before, after = avg([x[1] for x in matched]), avg([x[2] for x in matched])
+            comparison_rows.append({"label": f"{first} → {second}", "from": first, "to": second,
+                                    "matched": len(matched),
+                                    "before": round(before, 1) if before is not None else None,
+                                    "after": round(after, 1) if after is not None else None,
+                                    "change": round(after-before, 1) if before is not None and after is not None else None})
+        if not compare_all:
+            subjects = set()
+            for exam in (compare_from, compare_to):
+                for subject_scores in marks[exam].values(): subjects.update(subject_scores)
+            for subject in subjects:
+                paired = [(marks[compare_from][a][subject], marks[compare_to][a][subject])
+                          for a in students if subject in marks[compare_from].get(a, {})
+                          and subject in marks[compare_to].get(a, {})]
+                if paired:
+                    before, after = avg([x[0] for x in paired]), avg([x[1] for x in paired])
+                    comparison_subjects.append({"subject": subject, "before": round(before, 1),
+                        "after": round(after, 1), "change": round(after-before, 1), "matched": len(paired)})
+            comparison_subjects.sort(key=lambda x: x["change"], reverse=True)
 
-                if has_f9 and base_div in [1, 2, 3]:
-                    division = f"Div {base_div + 1}"
-                else:
-                    division = f"Div {base_div}" if base_div != "U" else "U"
+    palette = ["#1B365D", "#2E86AB", "#27AE60", "#E67E22", "#8E44AD", "#C0392B", "#16A085", "#7F8C8D"]
+    trend_chart = {"labels": list(exams), "datasets": []}
+    for index, class_name in enumerate(sorted(enrolled)):
+        values = []
+        for exam in exams:
+            cohort = [avg(list(marks[exam][a].values())) for a in enrolled[class_name] if a in marks[exam]]
+            cohort = [x for x in cohort if x is not None]
+            values.append(round(avg(cohort), 1) if cohort else None)
+        trend_chart["datasets"].append({"label": class_name, "data": values,
+            "borderColor": palette[index % len(palette)], "backgroundColor": palette[index % len(palette)],
+            "fill": False, "tension": 0.25, "spanGaps": False})
 
-            if division == "Div 1": divs['div1'] += 1
-            elif division == "Div 2": divs['div2'] += 1
-            elif division == "Div 3": divs['div3'] += 1
-            elif division == "Div 4": divs['div4'] += 1
-            elif division == "Div X": divs['div_x'] += 1
-            else: divs['div_u'] += 1
+    return render_template("performance_reports.html", settings=settings,
+        selected_year=selected_year, selected_term=selected_term, available_years=years,
+        available_terms=terms, mode=mode, selected_exam=selected_exam,
+        compare_from=compare_from, compare_to=compare_to, compare_all=compare_all,
+        exams=exams, summaries=summaries, current_summary=current_summary,
+        comparison_rows=comparison_rows, comparison_subjects=comparison_subjects,
+        trend_chart=trend_chart)
 
-            total_class_score += st_total
-            total_class_subs += len(valid_scores)
-
-            learner_rankings.append({
-                'name': sdata['name'],
-                'total_score': st_total,
-                'avg_score': round(st_total / len(valid_scores), 1) if valid_scores else 0
-            })
-
-            for sub, scr in sdata['subjects']:
-                try:
-                    v = float(scr)
-                    if sub not in subject_performance: subject_performance[sub] = []
-                    subject_performance[sub].append(v)
-                except (ValueError, TypeError): pass
-
-        learner_rankings = sorted(learner_rankings, key=lambda x: x['total_score'], reverse=True)
-        top_2_learners = learner_rankings[:2]
-
-        sub_averages = []
-        for sub, sc_list in subject_performance.items():
-            s_avg = sum(sc_list) / len(sc_list) if sc_list else 0
-            t_name = teacher_map.get((c_name, sub), 'Subject Teacher')
-            sub_averages.append({'subject': sub, 'teacher': t_name, 'avg': round(s_avg, 1)})
-        
-        sub_averages = sorted(sub_averages, key=lambda x: x['avg'], reverse=True)
-        top_2_teachers = sub_averages[:2]
-
-        class_avg = round(total_class_score / total_class_subs, 1) if total_class_subs > 0 else 0
-
-        ranked_classes.append({
-            'class_name': c_name,
-            'students_assessed': len(st_dict),
-            'class_average': class_avg,
-            **divs,
-            'top_learners': top_2_learners,
-            'top_teachers': top_2_teachers
-        })
-
-    ranked_classes = sorted(ranked_classes, key=lambda x: x['class_average'], reverse=True)
-
-    for index, item in enumerate(ranked_classes):
-        item['rank'] = index + 1
-        if item['class_average'] >= 75: item['color_theme'] = '#2ed573'; item['badge_text'] = 'Excellent'
-        elif item['class_average'] >= 60: item['color_theme'] = '#1e90ff'; item['badge_text'] = 'Good'
-        elif item['class_average'] >= 45: item['color_theme'] = '#ffa502'; item['badge_text'] = 'Average'
-        else: item['color_theme'] = '#ff4757'; item['badge_text'] = 'Critical'
-
-    chart_data = {'labels': ['BOT', 'MOT', 'EOT'], 'datasets': []}
-    colors = ['#1B365D', '#2ed573', '#1e90ff', '#ffa502', '#ff4757', '#9b59b6', '#e67e22']
-    
-    for idx, (c_name, ex_dict) in enumerate(chart_trends.items()):
-        bot_avg = round(sum(ex_dict['BOT'])/len(ex_dict['BOT']), 1) if ex_dict['BOT'] else 0
-        mot_avg = round(sum(ex_dict['MOT'])/len(ex_dict['MOT']), 1) if ex_dict['MOT'] else 0
-        eot_avg = round(sum(ex_dict['EOT'])/len(ex_dict['EOT']), 1) if ex_dict['EOT'] else 0
-
-        chart_data['datasets'].append({
-            'label': c_name,
-            'data': [bot_avg, mot_avg, eot_avg],
-            'borderColor': colors[idx % len(colors)],
-            'fill': False,
-            'tension': 0.3
-        })
-
-    return render_template(
-        'performance_reports.html', 
-        settings=settings, 
-        ranked_classes=ranked_classes,
-        selected_exam=selected_exam,
-        chart_data=chart_data
-    )
-
-
-# ==============================================================================
 # TEACHER & ALLOCATION MANAGEMENT
 # ==============================================================================
 
+# Teacher photo uploads are stored separately from learner photographs.
+TEACHER_PHOTO_FOLDER = os.path.join("static", "photos", "teachers")
+ALLOWED_TEACHER_PHOTO_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
+
+
+def ensure_teacher_columns(conn):
+    """Safely add optional profile fields to the existing teachers table."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(teachers)").fetchall()}
+    for column in ("email", "designation", "photo"):
+        if column not in columns:
+            conn.execute(f"ALTER TABLE teachers ADD COLUMN {column} TEXT")
+    conn.commit()
+
+
+def save_teacher_photo(upload):
+    """Validate and save a teacher photo; return its path relative to static/."""
+    if not upload or not upload.filename:
+        return None
+
+    safe_name = secure_filename(upload.filename)
+    if "." not in safe_name:
+        raise ValueError("Please choose a valid image file.")
+
+    extension = safe_name.rsplit(".", 1)[1].lower()
+    if extension not in ALLOWED_TEACHER_PHOTO_EXTENSIONS:
+        raise ValueError("Use JPG, JPEG, PNG, WEBP or GIF images only.")
+
+    upload.stream.seek(0, os.SEEK_END)
+    file_size = upload.stream.tell()
+    upload.stream.seek(0)
+    if file_size > 5 * 1024 * 1024:
+        raise ValueError("The teacher photo must be 5 MB or smaller.")
+
+    os.makedirs(TEACHER_PHOTO_FOLDER, exist_ok=True)
+    filename = f"teacher_{datetime.now().strftime('%Y%m%d%H%M%S')}_{random.getrandbits(40):010x}.{extension}"
+    upload.save(os.path.join(TEACHER_PHOTO_FOLDER, filename))
+    return f"photos/teachers/{filename}"
+
+
+def remove_teacher_photo(relative_path):
+    """Remove only files stored in the dedicated teacher photo folder."""
+    if not relative_path or not relative_path.startswith("photos/teachers/"):
+        return
+    full_path = os.path.join("static", relative_path)
+    try:
+        if os.path.isfile(full_path):
+            os.remove(full_path)
+    except OSError:
+        pass
+
+
 @app.route('/teachers', methods=['GET', 'POST'])
 def manage_teachers():
-    if "admin" not in session: 
+    if "admin" not in session:
         return redirect(url_for("login"))
-        
+
     conn = sqlite3.connect(DB_NAME)
     conn.row_factory = sqlite3.Row
-    
+    ensure_teacher_columns(conn)
+
     if request.method == 'POST':
-        name = request.form['name']
-        phone = request.form['phone']
-        
-        conn.execute("INSERT INTO teachers (name, phone) VALUES (?, ?)", (name, phone))
+        name = request.form.get('name', '').strip()
+        phone = request.form.get('phone', '').strip()
+        email = request.form.get('email', '').strip()
+        designation = request.form.get('designation', '').strip()
+
+        if not name:
+            conn.close()
+            return "Teacher's full name is required.", 400
+
+        try:
+            photo_path = save_teacher_photo(request.files.get('photo'))
+        except ValueError as error:
+            conn.close()
+            return str(error), 400
+
+        conn.execute(
+            """INSERT INTO teachers (name, phone, email, designation, photo)
+               VALUES (?, ?, ?, ?, ?)""",
+            (name, phone, email, designation, photo_path)
+        )
         conn.commit()
+        conn.close()
         return redirect(url_for('manage_teachers'))
-        
-    teachers = conn.execute("SELECT * FROM teachers").fetchall()
+
+    teachers = conn.execute(
+        "SELECT * FROM teachers ORDER BY name COLLATE NOCASE"
+    ).fetchall()
     conn.close()
-    return render_template("teachers.html", teachers=teachers)
+    return render_template("teachers.html", teachers=teachers, edit_teacher=None)
+
+
+@app.route('/edit-teacher/<int:id>', methods=['GET', 'POST'])
+def edit_teacher(id):
+    if "admin" not in session:
+        return redirect(url_for("login"))
+
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    ensure_teacher_columns(conn)
+    teacher = conn.execute(
+        "SELECT * FROM teachers WHERE id = ?", (id,)
+    ).fetchone()
+
+    if teacher is None:
+        conn.close()
+        return "Teacher not found.", 404
+
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        phone = request.form.get('phone', '').strip()
+        email = request.form.get('email', '').strip()
+        designation = request.form.get('designation', '').strip()
+
+        if not name:
+            conn.close()
+            return "Teacher's full name is required.", 400
+
+        try:
+            new_photo = save_teacher_photo(request.files.get('photo'))
+        except ValueError as error:
+            conn.close()
+            return str(error), 400
+
+        saved_photo = new_photo or teacher["photo"]
+        conn.execute(
+            """UPDATE teachers
+               SET name = ?, phone = ?, email = ?, designation = ?, photo = ?
+               WHERE id = ?""",
+            (name, phone, email, designation, saved_photo, id)
+        )
+        conn.commit()
+        conn.close()
+
+        if new_photo and teacher["photo"]:
+            remove_teacher_photo(teacher["photo"])
+        return redirect(url_for('manage_teachers'))
+
+    teachers = conn.execute(
+        "SELECT * FROM teachers ORDER BY name COLLATE NOCASE"
+    ).fetchall()
+    conn.close()
+    return render_template(
+        "teachers.html", teachers=teachers, edit_teacher=teacher
+    )
+
 
 @app.route('/delete-teacher/<int:id>')
 def delete_teacher(id):
     if "admin" not in session:
         return redirect(url_for("login"))
+
     conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    ensure_teacher_columns(conn)
+
+    teacher = conn.execute(
+        "SELECT photo FROM teachers WHERE id = ?", (id,)
+    ).fetchone()
+
+    # Preserve the original behaviour: deleting a teacher also removes
+    # that teacher's allocations. No allocation routes are changed.
     conn.execute("DELETE FROM teachers WHERE id = ?", (id,))
     conn.execute("DELETE FROM allocations WHERE teacher_id = ?", (id,))
     conn.commit()
     conn.close()
+
+    if teacher and teacher["photo"]:
+        remove_teacher_photo(teacher["photo"])
+
     return redirect(url_for('manage_teachers'))
+
 
 @app.route('/allocations', methods=['GET', 'POST'])
 def manage_allocations():
@@ -2452,12 +2969,10 @@ def check_marks_schema():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     
-    # Query SQLite to describe the columns in the marks table
     cursor.execute("PRAGMA table_info(marks);")
     columns = cursor.fetchall()
     conn.close()
     
-    # Format and display the columns on the webpage
     schema_info = "<br>".join([f"Column Index: {col[0]} | Name: <b>{col[1]}</b> | Type: {col[2]}" for col in columns])
     return f"<h2>Marks Table Schema Structure:</h2><p>{schema_info}</p><br><a href='/admin/dashboard'>Back to Dashboard</a>"
 
@@ -2484,7 +2999,6 @@ def export_class_pdf(class_name):
     subjects = SUBJECTS_P1_P3 if str(class_name).strip().upper() in ['P1', 'P2', 'P3'] else (SUBJECTS_P4_P7 if str(class_name).strip().upper() in ['P4', 'P5', 'P6', 'P7'] else SUBJECTS_PRE_PRIMARY)
     is_primary_upper = str(class_name).strip().upper() in ['P4', 'P5', 'P6', 'P7']
 
-    # Get teacher initials
     initials = {}
     for sub in subjects:
         alloc = cursor.execute("SELECT teachers.name FROM allocations JOIN teachers ON allocations.teacher_id = teachers.id WHERE allocations.class_name = ? AND allocations.subject = ?", (class_name, sub)).fetchone()
@@ -2513,7 +3027,6 @@ def export_class_pdf(class_name):
         except (ValueError, TypeError):
             return None
 
-    # Position calculations across the class
     class_positions = {'BOT': {}, 'MOT': {}, 'EOT': {}}
     for term in ['BOT', 'MOT', 'EOT']:
         student_totals = []
