@@ -1,231 +1,169 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Staff Roster - Kihani PS</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 0; min-height: 100vh; color: #2f3542; }
-        
-        .main-container { padding: 20px 10px; }
-        
-        .box { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-        h2 { color: #1B365D; border-bottom: 2px solid #87CEEB; padding-bottom: 10px; margin-top: 0; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; font-weight: bold; margin-bottom: 5px; color: #333; }
-        input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-        .btn { background: #1B365D; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
-        .btn:hover { background: #142846; }
-        .btn-del { background: #e74c3c; color: white; text-decoration: none; padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .btn-del:hover { background: #c0392b; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
-        th { background: #87CEEB; color: #1B365D; }
-
-        /* ==================== SIDEBAR & TOP BAR STYLES ==================== */
-        .menu-toggle-btn {
-            font-size: 15px;
-            background-color: #FF9F43;
-            color: #1B365D;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 5px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: bold;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-            transition: opacity 0.2s;
-        }
-
-        .menu-toggle-btn:hover {
-            opacity: 0.9;
-        }
-
-        .sidebar {
-            height: 100%;
-            width: 270px;
-            position: fixed;
-            top: 0;
-            left: -270px;
-            background-color: #1B365D;
-            overflow-y: auto;
-            transition: left 0.3s ease;
-            padding-top: 20px;
-            z-index: 10000;
-            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.4);
-            text-align: left;
-        }
-
-        .sidebar.active {
-            left: 0;
-        }
-
-        .sidebar-title {
-            color: #87CEEB;
-            padding: 0 20px;
-            font-size: 18px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 10px;
-        }
-
-        .sidebar a {
-            padding: 12px 20px;
-            text-decoration: none;
-            font-size: 14px;
-            color: #ffffff;
-            display: block;
-            transition: background 0.2s;
-        }
-
-        .sidebar a:hover {
-            background-color: #87CEEB;
-            color: #1B365D;
-            font-weight: bold;
-        }
-
-        .sidebar .close-btn {
-            position: absolute;
-            top: 10px;
-            right: 15px;
-            font-size: 28px;
-            color: #87CEEB;
-            cursor: pointer;
-            padding: 0;
-        }
-
-        .sidebar-overlay {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 9999;
-        }
-
-        .sidebar-overlay.active {
-            display: block;
-        }
-
-        @media print {
-            .no-print { display: none !important; }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teachers | Kihani Primary School</title>
+<style>
+:root{--navy:#17365d;--blue:#75c9ed;--orange:#ff9f43;--green:#2d9b75;--ink:#24344a;--muted:#718096;--paper:#f4f7fb;--line:#e6edf4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font-family:Inter,Arial,sans-serif;color:var(--ink)}
+.topbar{height:72px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,4vw,42px);box-shadow:0 3px 18px #17365d0b;position:relative;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;color:var(--navy);font-weight:900;letter-spacing:.7px;font-size:14px}
+.brand img{width:43px;height:43px;object-fit:contain;background:#f3f7fb;border-radius:12px;padding:4px}
+.menu-btn{border:0;background:var(--orange);color:#17365d;border-radius:10px;padding:10px 15px;font-weight:900;cursor:pointer}
+.sidebar{position:fixed;z-index:1001;top:0;bottom:0;left:-290px;width:275px;background:var(--navy);padding:20px 0;overflow:auto;transition:left .25s;box-shadow:5px 0 25px #0002}
+.sidebar.active{left:0}.sidebar h3{color:var(--blue);padding:0 20px 16px;border-bottom:1px solid #ffffff22}
+.sidebar a{display:block;color:#fff;text-decoration:none;padding:12px 20px;font-size:14px}.sidebar a:hover{background:var(--blue);color:var(--navy);font-weight:bold}
+.close-btn{float:right;margin-right:18px;color:var(--blue);font-size:27px;text-decoration:none}
+.overlay{display:none;position:fixed;inset:0;background:#07142688;z-index:1000}.overlay.active{display:block}
+.container{width:min(1240px,94%);margin:26px auto 48px}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:30px clamp(20px,4vw,42px);background:linear-gradient(115deg,#17365d 0%,#235b86 62%,#348db2 100%);color:#fff;box-shadow:0 14px 35px #17365d24;margin-bottom:20px}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;background:#ffffff0d;pointer-events:none}
+.hero:before{width:270px;height:270px;right:7%;top:-155px}.hero:after{width:180px;height:180px;right:-40px;bottom:-115px}
+.hero-content{position:relative;z-index:1;max-width:720px}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#aee5ff;font-weight:900}
+.hero h1{font-size:clamp(26px,4vw,39px);line-height:1.1;margin:9px 0 9px;color:#fff}
+.hero p{margin:0;color:#d9ecf8;font-size:14px;line-height:1.6;max-width:620px}
+.hero-chip{display:inline-flex;margin-top:18px;align-items:center;gap:8px;background:#ffffff18;border:1px solid #ffffff30;border-radius:30px;padding:8px 13px;font-size:12px;font-weight:800}
+.hero-icon{position:absolute;right:7%;bottom:12px;font-size:105px;opacity:.15;transform:rotate(-9deg)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.stat{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px 19px;box-shadow:0 7px 20px #17365d08}
+.stat:after{content:"";position:absolute;width:74px;height:74px;border-radius:50%;right:-22px;top:-25px;background:var(--tint)}
+.stat-top{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
+.stat-icon{width:35px;height:35px;border-radius:11px;display:grid;place-items:center;background:var(--tint);font-size:17px}
+.stat strong{display:block;color:var(--navy);font-size:27px;margin:9px 0 0}
+.main-grid{display:grid;grid-template-columns:minmax(280px,365px) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:21px;box-shadow:0 8px 25px #17365d09}
+.panel-heading{display:flex;align-items:center;gap:11px;margin-bottom:5px}
+.panel-symbol{width:40px;height:40px;border-radius:13px;background:#e8f5fc;display:grid;place-items:center;font-size:20px}
+.panel h2{margin:0;color:var(--navy);font-size:18px}
+.panel-intro{font-size:12px;color:var(--muted);margin:0 0 19px 51px;line-height:1.5}
+.form-group{margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:900;margin-bottom:7px;color:#35445a}
+input[type=text],input[type=email],input[type=tel],input[type=search]{width:100%;padding:11px 12px;border:1px solid #dce5ee;border-radius:10px;font-size:13px;outline:none;background:#fbfdff;transition:.2s}
+input:focus{border-color:#55a9d0;box-shadow:0 0 0 3px #87ceeb35;background:#fff}
+.photo-upload{border:1.5px dashed #a9c5d8;border-radius:13px;padding:13px;background:#f7fbfe}
+.photo-upload input{width:100%;font-size:12px}
+.photo-row{display:flex;align-items:center;gap:12px;margin-top:11px}
+.preview{width:62px;height:62px;border-radius:18px;object-fit:cover;background:#e9eff6;border:2px solid #fff;box-shadow:0 2px 8px #17365d20}
+.hint{font-size:11px;color:var(--muted);line-height:1.5}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px #17365d18}
+.btn-primary{background:linear-gradient(120deg,#17365d,#28638d);color:#fff}.btn-light{background:#edf3f8;color:var(--navy)}.btn-edit{background:#e5f4fc;color:#17658a}.btn-delete{background:#fff0ef;color:#b73535}
+.directory{padding:21px}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.list-title{display:flex;align-items:center;gap:10px}.list-title h2{font-size:19px}
+.count-pill{background:#eaf5fb;color:#236b91;padding:5px 9px;border-radius:30px;font-size:11px;font-weight:900}
+.search{max-width:235px}
+.teacher-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.teacher{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#fff,#fbfdff);transition:transform .18s,box-shadow .18s}
+.teacher:hover{transform:translateY(-2px);box-shadow:0 9px 22px #17365d10}
+.avatar{width:57px;height:57px;flex:0 0 57px;border-radius:17px;object-fit:cover;background:#eaf0f6;border:2px solid #fff;box-shadow:0 2px 8px #17365d18}
+.teacher-info{min-width:0;flex:1}.teacher-info strong{display:block;color:var(--navy);font-size:13px;overflow-wrap:anywhere;line-height:1.35}
+.teacher-info span{display:block;color:var(--muted);font-size:11px;margin-top:5px;line-height:1.45;overflow-wrap:anywhere}
+.teacher-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.teacher-actions .btn{padding:7px 9px;font-size:10px}
+.empty{grid-column:1/-1;padding:32px 14px;text-align:center;color:var(--muted);border:1px dashed #cbd8e5;border-radius:14px;line-height:1.7}
+footer{background:#142f50;color:#d8e9f5;text-align:center;padding:22px 12px;font-size:11px;line-height:1.9}
+footer strong{color:#fff;letter-spacing:1px;font-size:13px}
+@media(max-width:950px){.main-grid{grid-template-columns:1fr}.teacher-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.topbar{height:64px;padding:0 12px}.brand{font-size:11px}.brand img{width:36px;height:36px}.container{width:93%;margin-top:17px}.hero{padding:24px 20px;border-radius:17px}.hero-icon{right:3%;font-size:75px}.stats{gap:8px}.stat{padding:13px 11px}.stat strong{font-size:23px}.stat-top{font-size:9px;gap:6px}.stat-icon{width:29px;height:29px}.panel,.directory{padding:16px}.teacher-list{grid-template-columns:1fr}.search{max-width:none;width:100%}.teacher{padding:12px}}
+@media print{.no-print,.sidebar,.overlay,form,.teacher-actions,.search,footer{display:none!important}body{background:#fff}.container{width:100%;margin:0}.hero{background:#17365d!important;print-color-adjust:exact}.panel,.stat{box-shadow:none}}
+</style>
 </head>
 <body>
+<div id="sidebar" class="sidebar no-print">
+<a href="#" class="close-btn" onclick="toggleSidebar();return false">&times;</a>
+<h3>Kihani School Menu</h3>
+<a href="{{ url_for('home') }}">🏠 Home</a>
+<a href="{{ url_for('enrollment') }}">📥 Enrollment</a>
+<a href="{{ url_for('mass_enrollment') }}">📦 Mass Enrollment</a>
+<a href="{{ url_for('students') }}">👥 All Students</a>
+<a href="{{ url_for('manage_teachers') }}">👨‍🏫 Manage Teachers</a>
+<a href="{{ url_for('manage_allocations') }}">📋 Manage Allocations</a>
+<a href="{{ url_for('manage_marks') }}">📝 Enter Student Marks</a>
+<a href="{{ url_for('mass_upload_marks') }}">📤 Mass Upload Marks</a>
+<a href="{{ url_for('report_cards_dashboard') }}">📊 Report Cards Dashboard</a>
+<a href="{{ url_for('timetable') }}">📅 Timetable</a>
+<a href="{{ url_for('performance') }}">📈 Learner Performance</a>
+<a href="{{ url_for('settings') }}">⚙️ System Settings</a>
+<a href="{{ url_for('logout') }}" style="color:#FF9F43;font-weight:bold">🚪 Logout</a>
+</div>
+<div id="overlay" class="overlay no-print" onclick="toggleSidebar()"></div>
 
-    <!-- 1. Sliding Sidebar Drawer -->
-    <div id="sidebar" class="sidebar no-print">
-        <a href="javascript:void(0)" class="close-btn" onclick="toggleSidebar()">&times;</a>
-        <h3 class="sidebar-title">Kihani School Menu</h3>
-        
-        <a href="{{ url_for('home') }}">🏠 Home</a>
-        <a href="{{ url_for('enrollment') }}">📥 Enrollment</a>
-        <a href="{{ url_for('mass_enrollment') }}">📦 Mass Enrollment</a>
-        <a href="{{ url_for('students') }}">👥 All Students</a>
-        <a href="{{ url_for('manage_teachers') }}">👨‍🏫 Manage Teachers</a>
-        <a href="{{ url_for('manage_allocations') }}">📋 Manage Allocations</a>
-        <a href="{{ url_for('manage_marks') }}">📝 Enter Student Marks</a>
-        <a href="{{ url_for('mass_upload_marks') }}">📤 Mass Upload Marks</a>
-        <a href="{{ url_for('report_cards_dashboard') }}">📊 Report Cards Dashboard</a>
-        <a href="{{ url_for('timetable') }}">📅 Timetable</a>
-        <a href="{{ url_for('performance') }}">📈 Learner Performance</a>
-        <a href="{{ url_for('settings') }}">⚙️ System Settings</a>
-        <a href="{{ url_for('logout') }}" style="color: #FF9F43; font-weight: bold; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">🚪 Logout</a>
-    </div>
+<header class="topbar no-print">
+<div class="brand"><button class="menu-btn" onclick="toggleSidebar()">☰ Menu</button><img src="{{ url_for('static', filename='badge.png') }}" alt="Kihani school badge"><span>KIHANI PRIMARY SCHOOL</span></div>
+<div style="font-size:12px;color:#718096;font-weight:800">STAFF PORTAL</div>
+</header>
 
-    <!-- 2. Dark Backdrop Overlay -->
-    <div id="sidebar-overlay" class="sidebar-overlay no-print" onclick="toggleSidebar()"></div>
+<main class="container">
+<section class="hero">
+<div class="hero-content">
+<div class="kicker">People who make learning happen</div>
+<h1>Meet our teaching team.</h1>
+<p>Manage your staff profiles, keep contact details up to date and build a welcoming directory for the Kihani Primary School community.</p>
+<div class="hero-chip">✦ &nbsp; Staff management centre</div>
+</div>
+<div class="hero-icon">🎓</div>
+</section>
 
-    <!-- 3. Top Header Bar -->
-    <div class="no-print" style="background-color: #1B365D; padding: 12px 25px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.15); margin-bottom: 20px;">
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <button class="menu-toggle-btn" onclick="toggleSidebar()">
-                &#9776; Menu
-            </button>
-            <img src="{{ url_for('static', filename='badge.png') }}" style="height: 38px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);">
-        </div>
-        <div style="color: white; font-weight: bold; font-size: 18px; letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.6);">
-            KIHANI PRIMARY SCHOOL
-        </div>
-    </div>
+<section class="stats">
+<div class="stat" style="--tint:#e6f5fc"><div class="stat-top"><span class="stat-icon">👩‍🏫</span> Registered staff</div><strong>{{ teachers|length }}</strong></div>
+<div class="stat" style="--tint:#e8f7ef"><div class="stat-top"><span class="stat-icon">📸</span> Profile photos</div><strong>{{ teachers|selectattr('photo')|list|length }}</strong></div>
+<div class="stat" style="--tint:#fff1e3"><div class="stat-top"><span class="stat-icon">📇</span> Staff directory</div><strong>Ready</strong></div>
+</section>
 
-    <div class="main-container">
-        <div class="box">
-            <h2>👨‍🏫 Register Staff Member</h2>
-            <form method="POST">
-                <div class="form-group">
-                    <label>Teacher's Full Name:</label>
-                    <input type="text" name="name" required placeholder="e.g., Mukasa John">
-                </div>
-                <div class="form-group">
-                    <label>Phone Number Contact:</label>
-                    <input type="text" name="phone" placeholder="e.g., 077XXXXXXX">
-                </div>
-                <button type="submit" class="btn">Save Teacher</button>
-            </form>
+<div class="main-grid">
+<section class="panel no-print" id="teacher-form">
+<div class="panel-heading"><div class="panel-symbol">✍️</div><h2>{{ 'Edit teacher profile' if edit_teacher else 'Add a team member' }}</h2></div>
+<p class="panel-intro">{{ 'Update the details below and save your changes.' if edit_teacher else 'Create a staff profile for your school directory.' }}</p>
+<form method="POST" enctype="multipart/form-data" action="{{ url_for('edit_teacher', id=edit_teacher.id) if edit_teacher else url_for('manage_teachers') }}">
+<div class="form-group"><label for="name">FULL NAME *</label><input id="name" type="text" name="name" required maxlength="120" placeholder="e.g. Mukasa John" value="{{ edit_teacher.name if edit_teacher else '' }}"></div>
+<div class="form-group"><label for="phone">PHONE CONTACT</label><input id="phone" type="tel" name="phone" maxlength="30" placeholder="e.g. 077XXXXXXX" value="{{ edit_teacher.phone if edit_teacher and edit_teacher.phone else '' }}"></div>
+<div class="form-group"><label for="email">EMAIL ADDRESS</label><input id="email" type="email" name="email" maxlength="120" placeholder="teacher@example.com" value="{{ edit_teacher.email if edit_teacher and edit_teacher.email else '' }}"></div>
+<div class="form-group"><label for="designation">ROLE / RESPONSIBILITY</label><input id="designation" type="text" name="designation" maxlength="100" placeholder="e.g. P.5 Class Teacher" value="{{ edit_teacher.designation if edit_teacher and edit_teacher.designation else '' }}"></div>
+<div class="form-group"><label>PROFILE PHOTOGRAPH</label><div class="photo-upload">
+<input type="file" id="photo" name="photo" accept="image/png,image/jpeg,image/webp,image/gif">
+<div class="photo-row">
+<img id="photo-preview" class="preview" src="{{ url_for('static', filename=edit_teacher.photo) if edit_teacher and edit_teacher.photo else '' }}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22 viewBox=%220 0 60 60%22%3E%3Crect width=%2260%22 height=%2260%22 rx=%2218%22 fill=%22%23eaf0f6%22/%3E%3Ccircle cx=%2230%22 cy=%2222%22 r=%2211%22 fill=%22%239aacc0%22/%3E%3Cpath d=%22M10 55c2-13 10-19 20-19s18 6 20 19%22 fill=%22%239aacc0%22/%3E%3C/svg%3E'" alt="Teacher photo preview">
+<div class="hint">{{ 'Select a new image only if you want to replace the current photo.' if edit_teacher and edit_teacher.photo else 'Add a clear teacher photo. JPG, PNG, WEBP or GIF, up to 5 MB.' }}</div>
+</div></div></div>
+<div class="form-actions"><button type="submit" class="btn btn-primary">{{ '✓ Save changes' if edit_teacher else '＋ Save teacher' }}</button>{% if edit_teacher %}<a class="btn btn-light" href="{{ url_for('manage_teachers') }}">Cancel</a>{% endif %}</div>
+</form>
+</section>
 
-            <h2 style="margin-top: 35px;">📋 Registered Teachers List</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Teacher Name</th>
-                        <th>Phone Contact</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for teacher in teachers %}
-                    <tr>
-                        <td style="font-weight: bold; color: #1B365D;">{{ teacher.name }}</td>
-                        <td>{{ teacher.phone if teacher.phone else '-' }}</td>
-                        <td>
-                            <a href="{{ url_for('delete_teacher', id=teacher.id) }}" class="btn-del" onclick="return confirm('Remove this teacher from records?');">Remove</a>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="3" style="text-align: center; color: #888;">No teachers registered yet.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+<section class="panel directory">
+<div class="list-head">
+<div class="list-title"><h2>Our staff directory</h2><span class="count-pill">{{ teachers|length }} MEMBERS</span></div>
+<input class="search no-print" type="search" id="teacher-search" placeholder="⌕  Search staff...">
+</div>
+<div class="teacher-list" id="teacher-list">
+{% for teacher in teachers %}
+<article class="teacher" data-search="{{ (teacher.name ~ ' ' ~ (teacher.phone or '') ~ ' ' ~ (teacher.email or '') ~ ' ' ~ (teacher.designation or ''))|lower }}">
+<img class="avatar" src="{{ url_for('static', filename=teacher.photo) if teacher.photo else '' }}" alt="{{ teacher.name }}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2257%22 height=%2257%22 viewBox=%220 0 57 57%22%3E%3Crect width=%2257%22 height=%2257%22 rx=%2217%22 fill=%22%23eaf0f6%22/%3E%3Ccircle cx=%2228.5%22 cy=%2221%22 r=%2210%22 fill=%22%239aacc0%22/%3E%3Cpath d=%22M8 54c2-12 10-18 20.5-18S47 42 49 54%22 fill=%22%239aacc0%22/%3E%3C/svg%3E'">
+<div class="teacher-info"><strong>{{ teacher.name }}</strong><span>{{ teacher.designation if teacher.designation else 'Teaching staff' }}{% if teacher.phone %}<br>☎ {{ teacher.phone }}{% endif %}{% if teacher.email %}<br>✉ {{ teacher.email }}{% endif %}</span>
+<div class="teacher-actions no-print"><a class="btn btn-edit" href="{{ url_for('edit_teacher', id=teacher.id) }}">✎ Edit</a><a class="btn btn-delete" href="{{ url_for('delete_teacher', id=teacher.id) }}" onclick="return confirm('Remove {{ teacher.name|e }} from staff records?')">Remove</a></div>
+</div>
+</article>
+{% else %}
+<div class="empty">🌱<br><strong>No teachers have been added yet.</strong><br>Your staff directory will come to life when you register the first teacher.</div>
+{% endfor %}
+</div>
+<p id="no-results" class="empty" style="display:none">No matching staff members found. Try another name or phone number.</p>
+</section>
+</div>
+</main>
 
-    <!-- Footer -->
-    <footer class="no-print" style="margin-top: 50px; text-align: center; font-family: Arial, sans-serif; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 900px; margin-left: auto; margin-right: auto; margin-bottom: 30px;">
-        <div style="background: #87CEEB; padding: 25px 15px; border-bottom: 5px solid #1B365D;">
-            <strong style="color: #1B365D; font-size: 20px; letter-spacing: 1px; text-shadow: 1px 1px 0px rgba(255,255,255,0.6);">
-                KIHANI PRIMARY SCHOOL
-            </strong><br>
-            <span style="color: #1B365D; font-weight: bold; font-size: 14px; display: inline-block; margin-top: 5px;">
-                📍 Kitembeya Village, Kikyenkye Sub-County &nbsp;|&nbsp; 📬 P.O. Box 229, Ibanda, Uganda
-            </span>
-        </div>
+<footer class="no-print"><strong>KIHANI PRIMARY SCHOOL</strong><br>Kitembeya Village, Kikyenkye Sub-County · P.O. Box 229, Ibanda, Uganda<br>0741659188 / 0775786494 · kihanips299@gmail.com<br><span style="color:#87CEEB">School Management Information System</span></footer>
 
-        <div style="background: #FF9F43; padding: 15px; color: white; font-weight: bold; font-size: 14px; letter-spacing: 0.5px;">
-            📞 <span style="color: #1B365D;">0741659188 / 0775786494</span> &nbsp;&nbsp;•&nbsp;&nbsp; ✉️ <span style="color: #1B365D;">kihanips299@gmail.com</span>
-        </div>
-
-        <div style="background: #1B365D; padding: 8px; color: #87CEEB; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">
-            School Management Information System
-        </div>
-    </footer>
-
-    <script>
-        function toggleSidebar() {
-            const sidebar = document.getElementById("sidebar");
-            const overlay = document.getElementById("sidebar-overlay");
-            
-            sidebar.classList.toggle("active");
-            overlay.classList.toggle("active");
-        }
-    </script>
-
+<script>
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('active');document.getElementById('overlay').classList.toggle('active')}
+const photoInput=document.getElementById('photo');
+if(photoInput){photoInput.addEventListener('change',function(){const f=this.files[0];if(!f)return;if(f.size>5*1024*1024){alert('Please choose an image smaller than 5 MB.');this.value='';return;}document.getElementById('photo-preview').src=URL.createObjectURL(f);});}
+const search=document.getElementById('teacher-search');
+if(search){search.addEventListener('input',function(){const q=this.value.toLowerCase().trim();let shown=0;document.querySelectorAll('.teacher').forEach(card=>{const match=card.dataset.search.includes(q);card.style.display=match?'flex':'none';if(match)shown++;});const empty=document.getElementById('no-results');if(empty)empty.style.display=shown===0?'block':'none';});}
+</script>
 </body>
 </html>

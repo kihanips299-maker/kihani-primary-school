@@ -1,225 +1,1006 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Kihani Primary School</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Kihani Primary School</title>
     <style>
-        /* Background wallpaper */
+        :root {
+            --sidebar-bg: #0A2540;
+            --sidebar-hover: #13385E;
+            --sidebar-active: #1D4ED8;
+            --canvas-bg: #F4F7FE;
+            --card-border: #E6ECF5;
+            --text-dark: #1E293B;
+            --text-muted: #64748B;
+        }
+
+        * { box-sizing: border-box; }
+
         body {
-            background: url("{{ url_for('static', filename='photos/compound (2).jpg') }}") no-repeat center center fixed;
-            background-size: cover;
             margin: 0;
-            padding: 0;
-            font-family: Arial, sans-serif;
+            background-color: var(--canvas-bg);
+            color: var(--text-dark);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
         }
 
-        /* School motto styling */
-        .motto {
-            text-align:center;
-            font-size:24px;
-            font-weight:bold;
-            color:white;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
-            margin-top:20px;
-        }
-
-        /* Optional: add a semi-transparent overlay to make text readable */
-        .overlay {
-            background-color: rgba(0,0,0,0.3);
-            padding:20px;
-            border-radius:10px;
-            display:inline-block;
-        }
-
-        /* ==================== SIDEBAR STYLES ==================== */
-        .menu-toggle-btn {
-            font-size: 15px;
-            background-color: #FF9F43;
-            color: #1B365D;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 5px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: bold;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-            transition: opacity 0.2s;
-        }
-
-        .menu-toggle-btn:hover {
-            opacity: 0.9;
-        }
-
-        .sidebar {
-            height: 100%;
-            width: 270px;
-            position: fixed;
-            top: 0;
-            left: -270px; /* Hidden off-screen */
-            background-color: #1B365D;
-            overflow-y: auto;
-            transition: left 0.3s ease;
-            padding-top: 20px;
-            z-index: 10000;
-            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.4);
-        }
-
-        .sidebar.active {
-            left: 0; /* Slides into view */
-        }
-
-        .sidebar-title {
-            color: #87CEEB;
-            padding: 0 20px;
-            font-size: 18px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 10px;
-        }
-
-        .sidebar a {
-            padding: 12px 20px;
-            text-decoration: none;
-            font-size: 14px;
-            color: #ffffff;
-            display: block;
-            transition: background 0.2s;
-        }
-
-        .sidebar a:hover {
-            background-color: #87CEEB;
-            color: #1B365D;
-            font-weight: bold;
-        }
-
-        .sidebar .close-btn {
-            position: absolute;
-            top: 10px;
-            right: 15px;
-            font-size: 28px;
-            color: #87CEEB;
-            cursor: pointer;
-            padding: 0;
-        }
-
-        .sidebar-overlay {
-            display: none;
+        /* ==================== FIXED SIDEBAR ==================== */
+        .dash-sidebar {
+            width: 245px;
+            min-height: 100vh;
+            background: var(--sidebar-bg);
+            color: #fff;
             position: fixed;
             top: 0;
             left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 9999;
+            z-index: 1040;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.25s ease;
         }
 
-        .sidebar-overlay.active {
+        .dash-sidebar.collapsed { transform: translateX(-245px); }
+
+        .sidebar-brand {
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-brand img {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #fff;
+            padding: 2px;
+        }
+
+        .sidebar-brand-title {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: 0.4px;
+        }
+
+        .sidebar-section-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #94A3B8;
+            padding: 14px 18px 6px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            margin: 0;
+            padding: 0 10px;
+            flex: 1;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            margin-bottom: 2px;
+            border-radius: 8px;
+            color: #CBD5E1;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-nav a:hover { background: var(--sidebar-hover); color: #fff; }
+        .sidebar-nav a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+
+        .nav-ico {
+            width: 18px;
+            text-align: center;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .sidebar-footer-card {
+            margin: 12px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-footer-card img { width: 100%; height: 82px; object-fit: cover; display: block; }
+        .sidebar-motto { padding: 8px 10px; text-align: center; font-size: 11px; color: #E2E8F0; }
+        .sidebar-motto strong { display: block; font-size: 9px; letter-spacing: 1px; color: #94A3B8; text-transform: uppercase; }
+
+        /* ==================== MAIN CONTENT WRAPPER ==================== */
+        .dash-main {
+            margin-left: 245px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.25s ease;
+        }
+
+        .dash-main.expanded { margin-left: 0; }
+
+        /* Top Bar */
+        .dash-topbar {
+            background: #fff;
+            height: 62px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+        }
+
+        .topbar-left { display: flex; align-items: center; gap: 14px; }
+        .menu-btn {
+            background: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #1E293B;
+        }
+        .search-box { width: 300px; max-width: 100%; position: relative; }
+        .search-box input {
+            width: 100%;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 7px 14px 7px 32px;
+            font-size: 13px;
+        }
+        .search-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .topbar-right { display: flex; align-items: center; gap: 14px; }
+        .term-pill {
+            background: #DBEAFE;
+            color: #1E40AF;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+
+        .admin-badge { display: flex; align-items: center; gap: 8px; font-size: 13px; text-decoration: none; color: var(--text-dark); }
+        .admin-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: #0A2540; color: #fff;
+            display: grid; place-items: center; font-weight: 700; font-size: 13px;
+        }
+
+        /* ==================== CIRCULAR KPI TILES ==================== */
+        .dash-content { padding: 18px 22px; flex: 1; }
+
+        .kpi-circles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin: 6px 0 22px;
+            align-items: center;
+            justify-content: center;
+        }
+        .kpi-circle-tile {
+            width: 148px;
+            height: 148px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid #1d4ed8;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .kpi-circle-tile:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);
+        }
+        .kpi-circle-tile.green  { border-color: #16a34a; }
+        .kpi-circle-tile.amber  { border-color: #d97706; }
+        .kpi-circle-tile.teal   { border-color: #0d9488; }
+        .kpi-circle-tile.purple { border-color: #7c3aed; }
+
+        .kpi-circle-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #475569;
+            line-height: 1.2;
+        }
+        .kpi-circle-num {
+            font-size: 26px;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 4px 0;
+            line-height: 1.1;
+        }
+        .kpi-circle-sub {
+            font-size: 10.5px;
+            color: #64748b;
+            line-height: 1.2;
+        }
+
+        /* ==================== OFFLINE-SAFE 3-COLUMN DASHBOARD GRIDS ==================== */
+        .dash-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 18px;
+            align-items: stretch;
+        }
+
+        .dash-card {
+            background: #fff;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-heading {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: #1E293B;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #F1F5F9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .stage-badge {
+            background: #DBEAFE;
+            color: #1E40AF;
+            font-size: 10.5px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+        }
+
+        /* ==================== ENTICING COMPACT QUICK ACTION TILES ==================== */
+        .quick-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            flex: 1;
+        }
+
+        .quick-tile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 700;
+            border: 1px solid transparent;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .quick-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(15, 23, 42, 0.1);
+        }
+
+        .qt-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+            color: #fff;
+        }
+
+        .qt-blue   { background: #EFF6FF; border-color: #BFDBFE; color: #1E3A8A; }
+        .qt-blue .qt-icon   { background: #2563EB; }
+
+        .qt-green  { background: #F0FDF4; border-color: #BBF7D0; color: #14532D; }
+        .qt-green .qt-icon  { background: #16A34A; }
+
+        .qt-amber  { background: #FFFBEB; border-color: #FDE68A; color: #78350F; }
+        .qt-amber .qt-icon  { background: #D97706; }
+
+        .qt-cyan   { background: #ECFEFF; border-color: #A5F3FC; color: #164E63; }
+        .qt-cyan .qt-icon   { background: #0891B2; }
+
+        .qt-rose   { background: #FFF1F2; border-color: #FECDD3; color: #881337; }
+        .qt-rose .qt-icon   { background: #E11D48; }
+
+        .qt-slate  { background: #F8FAFC; border-color: #CBD5E1; color: #1E293B; }
+        .qt-slate .qt-icon  { background: #475569; }
+
+        /* Performance Overview Split */
+        .div-split {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-height: 195px;
+        }
+        .div-chart-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .div-legend {
+            width: 135px;
+            font-size: 12px;
+        }
+        .div-legend-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+            border-bottom: 1px dashed #E2E8F0;
+        }
+        .div-legend-row:last-child { border-bottom: none; }
+        .dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        /* Tables & Buttons */
+        .clean-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .clean-table th {
+            text-align: left;
+            font-size: 11px;
+            color: var(--text-muted);
+            border-bottom: 1px solid #E2E8F0;
+            padding: 6px 4px;
+        }
+        .clean-table td {
+            padding: 7px 4px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+        .score-pill {
+            background: #DCFCE7;
+            color: #166534;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 11.5px;
+        }
+        .card-btn {
             display: block;
+            text-align: center;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: auto;
+        }
+        .card-btn-primary { background: #1D4ED8; color: #fff; }
+        .card-btn-primary:hover { background: #1E40AF; color: #fff; }
+        .card-btn-outline { border: 1px solid #1D4ED8; color: #1D4ED8; background: #EFF6FF; }
+
+        /* Learner Profile Card */
+        .learner-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #E2E8F0;
+        }
+
+        .featured-learner-card { position: relative; }
+        .featured-live { display:inline-flex; align-items:center; gap:5px; color:#15803D; font-size:10px; font-weight:800; letter-spacing:.5px; }
+        .featured-live-dot { width:7px; height:7px; border-radius:50%; background:#16A34A; box-shadow:0 0 0 3px #DCFCE7; }
+        .featured-learner-content { transition:opacity .22s ease, transform .22s ease; }
+        .featured-learner-content.is-changing { opacity:.25; transform:translateY(4px); }
+        .featured-learner-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; min-height:78px; }
+        .learner-avatar { flex:0 0 72px; }
+        .featured-learner-identity { min-width:0; }
+        .featured-learner-name { font-weight:800; font-size:15px; line-height:1.3; overflow-wrap:anywhere; }
+        .featured-learner-adm { font-size:12px; color:#64748B; margin-top:3px; }
+        .featured-controls { margin-top:12px; padding-top:10px; border-top:1px solid #E2E8F0; }
+        .featured-timer { display:flex; justify-content:space-between; gap:8px; color:#64748B; font-size:11px; margin-bottom:8px; }
+        .featured-timer strong { color:#1D4ED8; font-variant-numeric:tabular-nums; }
+        .featured-control-buttons { display:flex; gap:6px; }
+        .featured-control-btn { flex:1; border:1px solid #CBD5E1; border-radius:7px; background:#F8FAFC; color:#334155; padding:7px 5px; font-size:11px; font-weight:700; cursor:pointer; }
+        .featured-control-btn:hover { background:#EFF6FF; border-color:#93C5FD; }
+        .featured-pause-btn { background:#EFF6FF; color:#1D4ED8; border-color:#BFDBFE; }
+        @media (prefers-reduced-motion: reduce) { .featured-learner-content { transition:none; } }
+
+        .meta-row { display: flex; font-size: 12.5px; margin-bottom: 4px; }
+        .meta-label { width: 72px; color: var(--text-muted); }
+        .meta-val { font-weight: 600; color: #1E293B; }
+
+        .shortcut-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 8px;
+            background: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            color: #1E293B;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .shortcut-chip:hover { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+
+        /* Footer */
+        .dash-footer {
+            padding: 14px 24px;
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        @media (max-width: 1100px) {
+            .dash-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 991.98px) {
+            .dash-sidebar { transform: translateX(-245px); }
+            .dash-sidebar.mobile-open { transform: translateX(0); }
+            .dash-main { margin-left: 0; }
+            .search-box { width: 180px; }
+        }
+
+        @media (max-width: 680px) {
+            .dash-grid-3 { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 
-    <!-- 1. Sliding Sidebar Drawer with all your dashboard tiles -->
-    <div id="sidebar" class="sidebar">
-        <a href="javascript:void(0)" class="close-btn" onclick="toggleSidebar()">&times;</a>
-        <h3 class="sidebar-title">Kihani School Menu</h3>
-        
-        <a href="{{ url_for('home') }}">🏠 Home</a>
-        <a href="{{ url_for('enrollment') }}">📥 Enrollment</a>
-        <a href="{{ url_for('mass_enrollment') }}">📦 Mass Enrollment</a>
-        <a href="{{ url_for('students') }}">👥 All Students</a>
-        <a href="{{ url_for('manage_teachers') }}">👨‍🏫 Manage Teachers</a>
-        <a href="{{ url_for('manage_allocations') }}">📋 Manage Allocations</a>
-        <a href="{{ url_for('manage_marks') }}">📝 Enter Student Marks</a>
-        <a href="{{ url_for('mass_upload_marks') }}">📤 Mass Upload Marks</a>
-        <a href="{{ url_for('report_cards_dashboard') }}">📊 Report Cards Dashboard</a>
-        <a href="{{ url_for('timetable') }}">📅 Timetable</a>
-        <a href="{{ url_for('performance') }}">📈 Learner Performance</a>
-        <a href="{{ url_for('settings') }}">⚙️ System Settings</a>
-        <a href="{{ url_for('logout') }}" style="color: #FF9F43; font-weight: bold; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">🚪 Logout</a>
-    </div>
-
-    <!-- 2. Dark Backdrop Overlay -->
-    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
-
-    <!-- 3. NEW Clean Header (Replaces old blue navbar) -->
-    <div style="background-color: rgba(27, 54, 93, 0.9); padding: 12px 25px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <button class="menu-toggle-btn" onclick="toggleSidebar()">
-                &#9776; Menu
-            </button>
-            <img src="{{ url_for('static', filename='photos/badge.jpg') }}" style="height: 38px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);">
+    <!-- Sidebar -->
+    <aside id="dashSidebar" class="dash-sidebar">
+        <div class="sidebar-brand">
+            <img src="{{ url_for('static', filename='photos/badge.jpg') }}" alt="Kihani Badge">
+            <div class="sidebar-brand-title">
+                KIHANI<br>PRIMARY SCHOOL
+            </div>
         </div>
-        <div style="color: white; font-weight: bold; font-size: 18px; letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.6);">
-            KIHANI PRIMARY SCHOOL
+
+        <div class="sidebar-section-label">Main Menu</div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('home') }}" class="active"><span class="nav-ico">&#9638;</span> Dashboard</a></li>
+            <li><a href="{{ url_for('students') }}"><span class="nav-ico">&#128101;</span> Learners</a></li>
+            <li><a href="{{ url_for('enrollment') }}"><span class="nav-ico">&#10133;</span> New Enrollment</a></li>
+            <li><a href="{{ url_for('mass_enrollment') }}"><span class="nav-ico">&#128193;</span> Mass Enrollment</a></li>
+            <li><a href="{{ url_for('manage_marks') }}"><span class="nav-ico">&#9998;</span> Marks Entry</a></li>
+            <li><a href="{{ url_for('mass_upload_marks') }}"><span class="nav-ico">&#8679;</span> Mass Upload Marks</a></li>
+            <li><a href="{{ url_for('report_cards_dashboard') }}"><span class="nav-ico">&#128196;</span> Report Cards</a></li>
+            <li><a href="{{ url_for('performance') }}"><span class="nav-ico">&#128200;</span> Performance</a></li>
+            <li><a href="{{ url_for('timetable') }}"><span class="nav-ico">&#128197;</span> Timetable</a></li>
+            <li><a href="{{ url_for('manage_teachers') }}"><span class="nav-ico">&#128100;</span> Teachers</a></li>
+            <li><a href="{{ url_for('manage_allocations') }}"><span class="nav-ico">&#128203;</span> Allocations</a></li>
+            <li><a href="{{ url_for('settings') }}"><span class="nav-ico">&#9881;</span> Settings</a></li>
+            <li><a href="{{ url_for('logout') }}" style="color:#FBBF24;"><span class="nav-ico">&#10140;</span> Logout</a></li>
+        </ul>
+
+        <div class="sidebar-footer-card">
+            <img src="{{ url_for('static', filename='photos/compound (2).jpg') }}" alt="Kihani Compound">
+            <div class="sidebar-motto">
+                <strong>Motto</strong>
+                "Education is wealth"
+            </div>
         </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div id="dashMain" class="dash-main">
+        <!-- Top Bar -->
+        <header class="dash-topbar">
+            <div class="topbar-left">
+                <button class="menu-btn" onclick="handleSidebarToggle()" aria-label="Toggle Menu">&#9776;</button>
+                <h1 style="margin:0; font-size:19px; font-weight:700;">Dashboard</h1>
+                <form class="search-box" action="{{ url_for('students') }}" method="GET">
+                    <span class="search-icon">&#128269;</span>
+                    <input type="text" name="search" placeholder="Search learners, admission no...">
+                </form>
+            </div>
+
+            <div class="topbar-right">
+                <span class="term-pill">
+                    {{ current_term | default('Term 3') }} &bull; {{ current_year | default('2026') }}
+                </span>
+                <a href="{{ url_for('admin_dashboard') }}" class="admin-badge">
+                    <div class="admin-avatar">KP</div>
+                    <div style="line-height:1.15;">
+                        <div style="font-weight:700;">Admin Panel</div>
+                        <small style="color:#64748B;">School Portal</small>
+                    </div>
+                </a>
+            </div>
+        </header>
+
+        <!-- Dashboard Body -->
+        <main class="dash-content">
+            {% set active_stage = latest_exam_stage | default('BOT') %}
+            {% set divs = div_counts | default({'div1': 0, 'div2': 0, 'div3': 0, 'div4': 0, 'div_u': 0, 'div_x': 0}) %}
+            {% set ux_total = (divs.div_u | default(0)) + (divs.div_x | default(0)) %}
+            {% set slices = [
+                {'label': 'Div 1', 'count': divs.div1 | default(0), 'color': '#16A34A'},
+                {'label': 'Div 2', 'count': divs.div2 | default(0), 'color': '#2563EB'},
+                {'label': 'Div 3', 'count': divs.div3 | default(0), 'color': '#F59E0B'},
+                {'label': 'Div 4', 'count': divs.div4 | default(0), 'color': '#EF4444'},
+                {'label': 'Div U/X', 'count': ux_total, 'color': '#94A3B8'}
+            ] %}
+            {% set grand_total = slices | sum(attribute='count') %}
+
+            <!-- Row 1: Circular KPI Tiles -->
+            <div class="kpi-circles">
+                <div class="kpi-circle-tile">
+                    <div class="kpi-circle-label">Total Learners</div>
+                    <div class="kpi-circle-num">{{ total | default(0) }}</div>
+                    <div class="kpi-circle-sub">Active enrolled</div>
+                </div>
+
+                <div class="kpi-circle-tile green">
+                    <div class="kpi-circle-label">Total Classes</div>
+                    <div class="kpi-circle-num">{{ total_classes | default(10) }}</div>
+                    <div class="kpi-circle-sub">Baby, Middle, Top – P7</div>
+                </div>
+
+                <div class="kpi-circle-tile amber">
+                    <div class="kpi-circle-label">Total Teachers</div>
+                    <div class="kpi-circle-num">{{ total_teachers | default(0) }}</div>
+                    <div class="kpi-circle-sub">Registered staff</div>
+                </div>
+
+                <div class="kpi-circle-tile teal">
+                    <div class="kpi-circle-label">Assessed Entries</div>
+                    <div class="kpi-circle-num">{{ assessed_count | default(0) }}</div>
+                    <div class="kpi-circle-sub">{{ current_term | default('Term 3') }}</div>
+                </div>
+
+                <div class="kpi-circle-tile purple">
+                    <div class="kpi-circle-label">Average Score</div>
+                    <div class="kpi-circle-num">{{ average_score | default('0.0') }}%</div>
+                    <div class="kpi-circle-sub">{{ current_term | default('Term 3') }} {{ current_year | default('2026') }}</div>
+                </div>
+            </div>
+
+            <!-- Row 2: Quick Actions (Left) | Dynamic Stage Divisions Pie Chart (Center) | Exam Stage Average (Right) -->
+            <div class="dash-grid-3">
+                <!-- Left: Compact Styled Quick Action Tiles -->
+                <div class="dash-card">
+                    <div class="card-heading">Quick Actions</div>
+                    <div class="quick-grid">
+                        <a href="{{ url_for('manage_marks') }}" class="quick-tile qt-blue">
+                            <span class="qt-icon">&#9998;</span>
+                            <span>Enter Marks</span>
+                        </a>
+                        <a href="{{ url_for('enrollment') }}" class="quick-tile qt-green">
+                            <span class="qt-icon">&#43;</span>
+                            <span>Add Learner</span>
+                        </a>
+                        <a href="{{ url_for('report_cards_dashboard') }}" class="quick-tile qt-amber">
+                            <span class="qt-icon">&#128196;</span>
+                            <span>Report Cards</span>
+                        </a>
+                        <a href="{{ url_for('performance') }}" class="quick-tile qt-cyan">
+                            <span class="qt-icon">&#128200;</span>
+                            <span>Performance</span>
+                        </a>
+                        <a href="{{ url_for('students') }}" class="quick-tile qt-rose">
+                            <span class="qt-icon">&#128101;</span>
+                            <span>All Learners</span>
+                        </a>
+                        <a href="{{ url_for('manage_allocations') }}" class="quick-tile qt-slate">
+                            <span class="qt-icon">&#128203;</span>
+                            <span>Allocations</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Center: Dynamic Divisions Pie Chart (BOT / MOT / EOT based on latest uploaded marks) -->
+                <div class="dash-card">
+                    <div class="card-heading">
+                        <span>Performance Overview</span>
+                        <span class="stage-badge">{{ active_stage }} Divisions</span>
+                    </div>
+                    <div class="div-split">
+                        <div class="div-chart-box">
+                            {% if grand_total > 0 %}
+                                <svg id="stageDivPieSvg" viewBox="-110 -110 220 220" width="172" height="172" role="img" aria-label="{{ active_stage }} Divisions Pie Chart">
+                                    {% set ns = namespace(cum_deg=0.0) %}
+                                    {% for sl in slices %}
+                                        {% if sl.count > 0 %}
+                                            {% set sweep = (sl.count / grand_total) * 360.0 %}
+                                            {% if sweep >= 359.99 %}
+                                                <circle cx="0" cy="0" r="96" fill="{{ sl.color }}" stroke="#ffffff" stroke-width="2">
+                                                    <title>{{ sl.label }}: {{ sl.count }} ({{ ((sl.count / grand_total) * 100)|round(1) }}%)</title>
+                                                </circle>
+                                            {% else %}
+                                                <path class="pie-slice"
+                                                      data-start="{{ ns.cum_deg }}"
+                                                      data-sweep="{{ sweep }}"
+                                                      fill="{{ sl.color }}"
+                                                      stroke="#ffffff"
+                                                      stroke-width="2">
+                                                    <title>{{ sl.label }}: {{ sl.count }} ({{ ((sl.count / grand_total) * 100)|round(1) }}%)</title>
+                                                </path>
+                                            {% endif %}
+                                            {% set ns.cum_deg = ns.cum_deg + sweep %}
+                                        {% endif %}
+                                    {% endfor %}
+                                </svg>
+                            {% else %}
+                                <div style="text-align:center; color:#64748B; font-size:12px;">
+                                    <div style="width:128px; height:128px; border-radius:50%; background:#E2E8F0; display:flex; align-items:center; justify-content:center; margin:0 auto 6px; font-weight:700; color:#475569;">
+                                        No {{ active_stage }}
+                                    </div>
+                                    <span>No {{ active_stage }} marks entered yet</span>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="div-legend">
+                            {% for sl in slices %}
+                                {% set pct = ((sl.count / grand_total) * 100)|round(0)|int if grand_total > 0 else 0 %}
+                                <div class="div-legend-row">
+                                    <span><span class="dot" style="background:{{ sl.color }};"></span>{{ sl.label }}</span>
+                                    <strong>{{ sl.count }} <span style="color:#64748B; font-weight:600; font-size:11px;">({{ pct }}%)</span></strong>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Offline SVG Exam Stage Average (BOT / MOT / EOT) -->
+                <div class="dash-card">
+                    <div class="card-heading">Exam Stage Average ({{ current_term | default('Term 3') }})</div>
+                    {% set st_vals = stage_averages | default([0, 0, 0]) %}
+                    {% set st_names = ['BOT', 'MOT', 'EOT'] %}
+                    {% set st_colors = ['#3B82F6', '#0D9488', '#16A34A'] %}
+                    <div style="flex:1; display:flex; align-items:center; justify-content:center;">
+                        <svg viewBox="0 0 280 185" width="100%" height="185" role="img" aria-label="Exam Stage Average Bar Chart">
+                            <!-- Gridlines -->
+                            <line x1="36" y1="20" x2="265" y2="20" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+                            <line x1="36" y1="53" x2="265" y2="53" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+                            <line x1="36" y1="86" x2="265" y2="86" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+                            <line x1="36" y1="119" x2="265" y2="119" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+                            <line x1="36" y1="152" x2="265" y2="152" stroke="#94A3B8" stroke-width="1.2"/>
+
+                            <text x="30" y="24" text-anchor="end" font-size="10" fill="#64748B">100</text>
+                            <text x="30" y="57" text-anchor="end" font-size="10" fill="#64748B">75</text>
+                            <text x="30" y="90" text-anchor="end" font-size="10" fill="#64748B">50</text>
+                            <text x="30" y="123" text-anchor="end" font-size="10" fill="#64748B">25</text>
+                            <text x="30" y="156" text-anchor="end" font-size="10" fill="#64748B">0</text>
+
+                            {% for i in range(3) %}
+                                {% set val = (st_vals[i] | default(0)) | float %}
+                                {% set bar_h = (val / 100.0) * 132.0 %}
+                                {% set bar_y = 152.0 - bar_h %}
+                                {% set bar_x = 58 + (i * 72) %}
+                                <rect x="{{ bar_x }}" y="{{ bar_y }}" width="42" height="{{ bar_h }}" rx="6" fill="{{ st_colors[i] }}"/>
+                                <text x="{{ bar_x + 21 }}" y="{{ bar_y - 5 }}" text-anchor="middle" font-size="11" font-weight="700" fill="#1E293B">{{ val }}%</text>
+                                <text x="{{ bar_x + 21 }}" y="170" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">{{ st_names[i] }}</text>
+                            {% endfor %}
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Top Learners + Featured Learner + Offline SVG Subject Bar Chart -->
+            <div class="dash-grid-3">
+                <div class="dash-card">
+                    <div class="card-heading">Top Performers ({{ current_term | default('Term 3') }})</div>
+                    <table class="clean-table" style="margin-bottom: 12px;">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Learner</th>
+                                <th>Class</th>
+                                <th style="text-align:right;">Avg</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in top_learners | default([]) %}
+                            <tr>
+                                <td style="font-weight:700;">{{ loop.index }}</td>
+                                <td style="font-weight:600;">{{ item.name }}</td>
+                                <td style="color:#64748B;">{{ item.class_name }}</td>
+                                <td style="text-align:right;"><span class="score-pill">{{ item.avg_score }}%</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" style="text-align:center; color:#64748B; padding:26px 8px;">Marks summary will appear once scores are entered.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <a href="{{ url_for('performance') }}" class="card-btn card-btn-primary">View Full Performance</a>
+                </div>
+
+                <div class="dash-card featured-learner-card" id="featuredLearnerCard">
+                    <div class="card-heading">
+                        <span>Featured Learner</span>
+                        <span class="featured-live"><span class="featured-live-dot"></span> LIVE</span>
+                    </div>
+                    {% set s = featured_student | default(none) %}
+                    {% if s %}
+                    <div class="featured-learner-content" id="featuredLearnerContent">
+                        <div class="featured-learner-top">
+                            <img id="featuredLearnerPhoto"
+                                 src="{{ url_for('static', filename='photos/' ~ s.photo) if s.photo else url_for('static', filename='photos/badge.jpg') }}"
+                                 alt="{{ s.name }}" class="learner-avatar">
+                            <div class="featured-learner-identity">
+                                <div id="featuredLearnerName" class="featured-learner-name">{{ s.name }}</div>
+                                <span class="score-pill">Active</span>
+                                <div id="featuredLearnerAdm" class="featured-learner-adm">Adm: {{ s.admission_no }}</div>
+                            </div>
+                        </div>
+                        <div class="meta-row"><span class="meta-label">Class:</span><span class="meta-val" id="featuredLearnerClass">{{ s.class_name or '-' }}</span></div>
+                        <div class="meta-row"><span class="meta-label">Gender:</span><span class="meta-val" id="featuredLearnerGender">{{ s.gender or '-' }}</span></div>
+                        <div class="meta-row"><span class="meta-label">Parent:</span><span class="meta-val" id="featuredLearnerParent">{{ s.parent or '-' }}</span></div>
+                        <div class="meta-row"><span class="meta-label">Phone:</span><span class="meta-val" id="featuredLearnerPhone">{{ s.phone or s.parent_contact or '-' }}</span></div>
+                        <div class="meta-row" style="margin-bottom:12px;"><span class="meta-label">Village:</span><span class="meta-val" id="featuredLearnerVillage">{{ s.village or '-' }}</span></div>
+                        <a id="featuredLearnerProfile" href="{{ url_for('student_profile', admission_no=s.admission_no) }}" class="card-btn card-btn-outline">Open Learner Profile</a>
+                    </div>
+                    <div class="featured-controls">
+                        <div class="featured-timer" aria-live="polite">
+                            <span id="featuredLearnerPosition">1 / {{ featured_students|length }}</span>
+                            <span>Next learner in <strong id="featuredLearnerCountdown">02:00</strong></span>
+                        </div>
+                        <div class="featured-control-buttons">
+                            <button type="button" id="featuredPrev" class="featured-control-btn" aria-label="Previous learner">&#8592; Previous</button>
+                            <button type="button" id="featuredPause" class="featured-control-btn featured-pause-btn">Pause</button>
+                            <button type="button" id="featuredNext" class="featured-control-btn" aria-label="Next learner">Next &#8594;</button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p style="color:#64748B; font-size:13px; margin:0;">No learner records available yet.</p>
+                    {% endif %}
+                </div>
+
+                <div class="dash-card">
+                    <div class="card-heading">Subject Average (%)</div>
+                    {% set sub_lbls = subject_labels | default(['Eng', 'Mth', 'Sci', 'SST']) %}
+                    {% set sub_vals = subject_averages | default([0, 0, 0, 0]) %}
+                    {% set sub_colors = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EC4899', '#06B6D4', '#6366F1'] %}
+                    <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:9px;">
+                        {% for lbl in sub_lbls %}
+                            {% set sval = (sub_vals[loop.index0] | default(0)) | float %}
+                            {% set scolor = sub_colors[loop.index0 % (sub_colors|length)] %}
+                            <div>
+                                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+                                    <span style="font-weight:600; color:#334155;">{{ lbl }}</span>
+                                    <strong style="color:#0F172A;">{{ sval }}%</strong>
+                                </div>
+                                <div style="width:100%; height:9px; background:#E2E8F0; border-radius:999px; overflow:hidden;">
+                                    <div style="width:{{ sval if sval <= 100 else 100 }}%; height:100%; background:{{ scolor }}; border-radius:999px;"></div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <p style="color:#64748B; font-size:13px; text-align:center;">No subject averages yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 4: School Info & System Shortcuts -->
+            <div class="dash-grid-3" style="margin-bottom:0;">
+                <div class="dash-card">
+                    <div class="card-heading" style="color:#166534;">School Contact</div>
+                    <div style="font-size:13px; font-weight:700; margin-bottom:4px;">Kihani Primary School</div>
+                    <div style="font-size:12.5px; color:#64748B;">Kitembeya Village, Kikyenkye Sub-County</div>
+                    <div style="font-size:12.5px; color:#64748B;">P.O. Box 229, Ibanda, Uganda</div>
+                    <div style="font-size:12.5px; color:#64748B; margin-top:4px;">0741659188 / 0775786494 &bull; kihanips299@gmail.com</div>
+                </div>
+                <div class="dash-card">
+                    <div class="card-heading">Academic Schedule</div>
+                    <div style="font-size:13px; margin-bottom:6px;"><strong>Current Session:</strong> {{ current_term | default('Term 3') }} ({{ current_year | default('2026') }})</div>
+                    <div style="font-size:13px; color:#64748B;"><strong>Next Term Begins:</strong> {{ next_term_date | default('TBA') }}</div>
+                </div>
+                <div class="dash-card">
+                    <div class="card-heading">System Shortcuts</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <a href="{{ url_for('mass_upload_marks') }}" class="shortcut-chip">Upload Marks</a>
+                        <a href="{{ url_for('students') }}" class="shortcut-chip">Learners List</a>
+                        <a href="{{ url_for('manage_teachers') }}" class="shortcut-chip">Teachers</a>
+                        <a href="{{ url_for('settings') }}" class="shortcut-chip">Settings</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="dash-footer">
+            <span>&copy; {{ current_year | default('2026') }} Kihani Primary School Management System. All rights reserved.</span>
+            <span>Ibanda, Uganda</span>
+        </footer>
     </div>
 
-    <div style="text-align: center;">
-        <div class="motto overlay">
-            Education is wealth
-        </div>
-    </div>
+    <script>
+        function handleSidebarToggle() {
+            const sidebar = document.getElementById('dashSidebar');
+            const main = document.getElementById('dashMain');
+            if (window.innerWidth < 992) {
+                sidebar.classList.toggle('mobile-open');
+            } else {
+                sidebar.classList.toggle('collapsed');
+                main.classList.toggle('expanded');
+            }
+        }
 
-    <h1 style="text-align:center; margin-top:40px; color:white; text-shadow:1px 1px 3px rgba(0,0,0,0.6);">
-        Welcome to Kihani Primary School Management System
-    </h1>
+        // Draw SVG Pie Chart slices offline
+        (function () {
+            const r = 96;
+            document.querySelectorAll('#stageDivPieSvg .pie-slice').forEach(path => {
+                const startDeg = parseFloat(path.getAttribute('data-start')) || 0;
+                const sweepDeg = parseFloat(path.getAttribute('data-sweep')) || 0;
+                const largeArc = sweepDeg > 180 ? 1 : 0;
 
-    <p style="text-align:center; color:white; text-shadow:1px 1px 3px rgba(0,0,0,0.6);">
-        Total Students Enrolled: {{ total }}
-    </p>
+                const startRad = ((startDeg - 90) * Math.PI) / 180;
+                const endRad = ((startDeg + sweepDeg - 90) * Math.PI) / 180;
 
-    <!-- Example Home cards -->
-    <div style="display:flex; justify-content:center; flex-wrap:wrap; margin-top:30px;">
-        <div class="card"><a href="{{ url_for('enrollment') }}">Enrollment</a></div>
-        <div class="card"><a href="{{ url_for('timetable') }}">Timetable</a></div>
-        <div class="card"><a href="{{ url_for('performance') }}">Learner Performance</a></div>
-        <div class="card"><a href="{{ url_for('students') }}">All Students</a></div>
-        <div class="card"><a href="{{ url_for('mass_enrollment') }}">Mass Enrollment</a></div>
-        <div class="card"><a href="{{ url_for('manage_teachers') }}">Manage Teachers</a></div>
-        <div class="card"><a href="{{ url_for('manage_allocations') }}">Manage Allocations</a></div>
-        <div class="card"><a href="{{ url_for('report_cards_dashboard') }}">Report Cards Dashboard</a></div>
-        <div class="card"><a href="{{ url_for('manage_marks') }}">📝 Enter Student Marks</a></div>
-    </div>
+                const x1 = (r * Math.cos(startRad)).toFixed(3);
+                const y1 = (r * Math.sin(startRad)).toFixed(3);
+                const x2 = (r * Math.cos(endRad)).toFixed(3);
+                const y2 = (r * Math.sin(endRad)).toFixed(3);
 
-<footer style="margin-top: 50px; text-align: center; font-family: Arial, sans-serif; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 900px; margin-left: auto; margin-right: auto;">
-    
-    <div style="background: #87CEEB; padding: 25px 15px; border-bottom: 5px solid #1B365D;">
-        <strong style="color: #1B365D; font-size: 20px; letter-spacing: 1px; text-shadow: 1px 1px 0px rgba(255,255,255,0.6);">
-            KIHANI PRIMARY SCHOOL
-        </strong><br>
-        <span style="color: #1B365D; font-weight: bold; font-size: 14px; display: inline-block; margin-top: 5px;">
-            📍 Kitembeya Village, Kikyenkye Sub-County &nbsp;|&nbsp; 📬 P.O. Box 229, Ibanda, Uganda
-        </span>
-    </div>
+                const d = `M 0 0 L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+                path.setAttribute('d', d);
+            });
+        })();
+    </script>
 
-    <div style="background: #FF9F43; padding: 15px; color: white; font-weight: bold; font-size: 14px; letter-spacing: 0.5px;">
-        📞 <span style="color: #1B365D;">0741659188 / 0775786494</span> &nbsp;&nbsp;•&nbsp;&nbsp; ✉️ <span style="color: #1B365D;">kihanips299@gmail.com</span>
-    </div>
+    <script id="featuredLearnerData" type="application/json">{{ featured_students | default([]) | tojson }}</script>
+    <script>
+    (function () {
+        const dataNode = document.getElementById('featuredLearnerData');
+        const content = document.getElementById('featuredLearnerContent');
+        if (!dataNode || !content) return;
 
-    <div style="background: #1B365D; padding: 8px; color: #87CEEB; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">
-        School Management Information System
-    </div>
-</footer>
+        let learners = [];
+        try { learners = JSON.parse(dataNode.textContent || '[]'); } catch (e) { learners = []; }
+        if (!Array.isArray(learners) || learners.length < 2) return;
 
-<a href="{{ url_for('admin_dashboard') }}" style="position: fixed; bottom: 20px; right: 20px; background: #1B365D; color: white; text-decoration: none; padding: 10px 16px; font-weight: bold; font-size: 13px; border-radius: 50px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 8px; z-index: 9999; border: 1px solid rgba(255,255,255,0.1); transition: transform 0.2s;">
-    ⚙️ Admin Panel
-</a>
+        const el = {
+            photo: document.getElementById('featuredLearnerPhoto'),
+            name: document.getElementById('featuredLearnerName'),
+            adm: document.getElementById('featuredLearnerAdm'),
+            cls: document.getElementById('featuredLearnerClass'),
+            gender: document.getElementById('featuredLearnerGender'),
+            parent: document.getElementById('featuredLearnerParent'),
+            phone: document.getElementById('featuredLearnerPhone'),
+            village: document.getElementById('featuredLearnerVillage'),
+            profile: document.getElementById('featuredLearnerProfile'),
+            countdown: document.getElementById('featuredLearnerCountdown'),
+            position: document.getElementById('featuredLearnerPosition'),
+            pause: document.getElementById('featuredPause'),
+            prev: document.getElementById('featuredPrev'),
+            next: document.getElementById('featuredNext')
+        };
 
-<!-- JavaScript to handle slide toggle -->
-<script>
-function toggleSidebar() {
-  const sidebar = document.getElementById("sidebar");
-  const overlay = document.getElementById("sidebar-overlay");
-  
-  sidebar.classList.toggle("active");
-  overlay.classList.toggle("active");
-}
-</script>
+        let index = 0;
+        let remaining = 120;
+        let paused = false;
+        let timer = null;
+
+        function text(value) {
+            return value === null || value === undefined || String(value).trim() === '' ? '-' : String(value);
+        }
+
+        function updateCountdown() {
+            const mins = Math.floor(remaining / 60);
+            const secs = remaining % 60;
+            el.countdown.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function showLearner(nextIndex, animate) {
+            index = (nextIndex + learners.length) % learners.length;
+            const learner = learners[index];
+
+            const apply = function () {
+                el.name.textContent = text(learner.name);
+                el.adm.textContent = 'Adm: ' + text(learner.admission_no);
+                el.cls.textContent = text(learner.class_name);
+                el.gender.textContent = text(learner.gender);
+                el.parent.textContent = text(learner.parent);
+                el.phone.textContent = text(learner.phone || learner.parent_contact);
+                el.village.textContent = text(learner.village);
+                el.profile.href = learner.profile_url || '#';
+
+                if (learner.photo_url) {
+                    el.photo.src = learner.photo_url;
+                    el.photo.alt = text(learner.name);
+                    el.photo.style.visibility = 'visible';
+                    el.photo.onerror = function () {
+                        this.onerror = null;
+                        this.src = '/static/photos/badge.jpg';
+                    };
+                } else {
+                    el.photo.src = '/static/photos/badge.jpg';
+                    el.photo.alt = 'Learner photo unavailable';
+                }
+
+                el.position.textContent = (index + 1) + ' / ' + learners.length;
+                content.classList.remove('is-changing');
+            };
+
+            if (animate) {
+                content.classList.add('is-changing');
+                window.setTimeout(apply, 180);
+            } else {
+                apply();
+            }
+        }
+
+        function advance(direction) {
+            showLearner(index + direction, true);
+            remaining = 120;
+            updateCountdown();
+        }
+
+        function tick() {
+            if (paused) return;
+            remaining -= 1;
+            if (remaining <= 0) {
+                advance(1);
+            } else {
+                updateCountdown();
+            }
+        }
+
+        el.pause.addEventListener('click', function () {
+            paused = !paused;
+            el.pause.textContent = paused ? 'Resume' : 'Pause';
+            el.pause.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        });
+        el.prev.addEventListener('click', function () { advance(-1); });
+        el.next.addEventListener('click', function () { advance(1); });
+
+        updateCountdown();
+        timer = window.setInterval(tick, 1000);
+        window.addEventListener('beforeunload', function () {
+            if (timer) window.clearInterval(timer);
+        });
+    })();
+    </script>
 
 </body>
 </html>
-

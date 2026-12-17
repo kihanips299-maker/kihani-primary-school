@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subjects &amp; Curriculum — School Management System</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --soft-blue: #eff6ff;
+      --soft-amber: #fffbeb;
+      --amber-border: #fcd34d;
+      --amber-ink: #92400e;
+      --soft-green: #f0fdf4;
+      --green-border: #86efac;
+      --green-ink: #166534;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 0.9rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      background: var(--soft-blue);
+      border-color: #bfdbfe;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .filter-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .search-input {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      min-width: 220px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-nursery {
+      background: var(--soft-amber);
+      color: var(--amber-ink);
+      border: 1px solid var(--amber-border);
+    }
+
+    .badge-lower {
+      background: var(--soft-blue);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .badge-upper {
+      background: var(--soft-green);
+      color: var(--green-ink);
+      border: 1px solid var(--green-border);
+    }
+
+    .subject-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .subject-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #fafbfc;
+      font-size: 0.92rem;
+    }
+
+    .subject-name {
+      font-weight: 600;
+    }
+
+    .card-footer-actions {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .small-link {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-decoration: none;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--soft-blue);
+    }
+
+    .small-link:hover {
+      background: #dbeafe;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+    }
+
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('home') }}">School Management System</a>
+    <nav class="nav-links">
+      <a href="{{ url_for('home') }}">Dashboard</a>
+      <a href="{{ url_for('students') }}">Learners</a>
+      <a href="{{ url_for('manage_marks') }}">Marks</a>
+      <a href="{{ url_for('report_cards_dashboard') }}">Report Cards</a>
+      <a href="{{ url_for('performance') }}">Performance</a>
+      <a href="{{ url_for('attendance') }}">Attendance</a>
+      <a href="{{ url_for('subjects_directory') }}" class="active">Subjects</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Subjects &amp; Class Structure</h1>
+        <p class="subtitle">
+          Nursery (Baby, Middle, Top), Lower Primary (P1–P3), and Upper Primary (P4–P7) subject lists
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{{ url_for('manage_allocations') }}" class="btn">Teacher Allocations</a>
+        <a href="{{ url_for('manage_marks') }}" class="btn btn-primary">Enter Marks</a>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-pills" role="group" aria-label="Filter by section">
+        <button type="button" class="pill active" onclick="filterSection('all', this)">All Sections</button>
+        <button type="button" class="pill" onclick="filterSection('nursery', this)">Nursery (Baby, Middle, Top)</button>
+        <button type="button" class="pill" onclick="filterSection('lower', this)">Lower Primary (P1–P3)</button>
+        <button type="button" class="pill" onclick="filterSection('upper', this)">Upper Primary (P4–P7)</button>
+      </div>
+      <input
+        type="text"
+        id="subjectSearch"
+        class="search-input"
+        placeholder="Search a subject..."
+        oninput="filterSubjects()"
+      />
+    </div>
+
+    {% set pre_list = subjects_pre_primary | default(['Language I', 'Numbers', 'Language II', 'Social Development', 'Health Habits']) %}
+    {% set p1_p3_list = subjects_p1_p3 | default(['Literacy I', 'Literacy II', 'English', 'Mathematics', 'Religious Education', 'Local Language']) %}
+    {% set p4_p7_list = subjects_p4_p7 | default(['English', 'Mathematics', 'Integrated Science', 'Social Studies (SST)']) %}
+
+    <section class="grid-3">
+      <!-- Nursery -->
+      <article class="card section-card" data-section="nursery">
+        <div class="card-header">
+          <div>
+            <h2>Nursery Section</h2>
+            <div class="muted">Classes: Baby, Middle, Top ({{ pre_list|length }} subjects)</div>
+          </div>
+          <span class="badge badge-nursery">Nursery</span>
+        </div>
+        <ul class="subject-list">
+          {% for sub in pre_list %}
+            <li class="subject-item" data-subject="{{ sub|lower }}">
+              <span class="subject-name">{{ loop.index }}. {{ sub }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="card-footer-actions">
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='Baby') }}">Baby Marks</a>
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='Middle') }}">Middle Marks</a>
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='Top') }}">Top Marks</a>
+        </div>
+      </article>
+
+      <!-- Lower Primary -->
+      <article class="card section-card" data-section="lower">
+        <div class="card-header">
+          <div>
+            <h2>Lower Primary</h2>
+            <div class="muted">Classes: P1, P2, P3 ({{ p1_p3_list|length }} subjects)</div>
+          </div>
+          <span class="badge badge-lower">P1–P3</span>
+        </div>
+        <ul class="subject-list">
+          {% for sub in p1_p3_list %}
+            <li class="subject-item" data-subject="{{ sub|lower }}">
+              <span class="subject-name">{{ loop.index }}. {{ sub }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="card-footer-actions">
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='P1') }}">P1 Marks</a>
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='P2') }}">P2 Marks</a>
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='P3') }}">P3 Marks</a>
+        </div>
+      </article>
+
+      <!-- Upper Primary -->
+      <article class="card section-card" data-section="upper">
+        <div class="card-header">
+          <div>
+            <h2>Upper Primary</h2>
+            <div class="muted">Classes: P4, P5, P6, P7 ({{ p4_p7_list|length }} core subjects)</div>
+          </div>
+          <span class="badge badge-upper">P4–P7</span>
+        </div>
+        <ul class="subject-list">
+          {% for sub in p4_p7_list %}
+            <li class="subject-item" data-subject="{{ sub|lower }}">
+              <span class="subject-name">{{ loop.index }}. {{ sub }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="card-footer-actions">
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='P4') }}">P4 Marks</a>
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='P5') }}">P5 Marks</a>
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='P6') }}">P6 Marks</a>
+          <a class="small-link" href="{{ url_for('manage_marks', class_name='P7') }}">P7 Marks</a>
+        </div>
+      </article>
+    </section>
+
+    {% if allocations %}
+      <section class="card">
+        <h2 style="margin:0 0 4px; font-size:1.1rem;">Current Subject Teacher Allocations</h2>
+        <p class="muted" style="margin:0 0 10px;">Assigned teaching responsibilities across classes and subjects.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Subject</th>
+                <th>Assigned Teacher</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for alloc in allocations %}
+                <tr>
+                  <td><strong>{{ alloc['class_name'] }}</strong></td>
+                  <td>{{ alloc['subject'] }}</td>
+                  <td>{{ alloc['teacher_name'] or 'Unassigned' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <script>
+    let activeSection = 'all';
+
+    function filterSection(sec, btnEl) {
+      activeSection = sec;
+      document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      applyFilters();
+    }
+
+    function filterSubjects() {
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = (document.getElementById('subjectSearch').value || '').trim().toLowerCase();
+
+      document.querySelectorAll('.section-card').forEach(card => {
+        const cardSec = card.getAttribute('data-section');
+        const matchesSection = (activeSection === 'all' || activeSection === cardSec);
+        card.style.display = matchesSection ? '' : 'none';
+
+        if (matchesSection) {
+          card.querySelectorAll('.subject-item').forEach(item => {
+            const subText = item.getAttribute('data-subject') || '';
+            item.style.display = (!q || subText.includes(q)) ? '' : 'none';
+          });
+        }
+      });
+    }
+  </script>
+</body>
+</html>

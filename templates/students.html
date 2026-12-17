@@ -2,227 +2,584 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>All Students - Kihani PS</title>
+    <title>Registered Students - Kihani Primary School</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
-        body { 
-            font-family: Arial, sans-serif; 
-            background: #f4f6f9; 
-            padding: 0; 
-            margin: 0; 
-            min-height: 100vh; 
-            color: #2f3542; 
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 0;
+            color: #2f3542;
         }
-        
-        .main-container { 
-            padding: 15px 15px; 
-        }
-        
-        /* Enlarge screen layout area to fit more cards per row */
-        .container { 
-            display: flex; 
-            flex-wrap: wrap; 
-            justify-content: flex-start; 
-            gap: 10px; 
-            width: 100%;
-        }
-        
-        .card { 
-            background: white; 
-            border-radius: 8px; 
-            width: 150px; /* Slightly wider to accommodate Edit, Flag/Unflag, and Delete buttons cleanly */
-            padding: 10px 8px; 
-            text-align: center; 
-            box-shadow: 0 2px 6px rgba(0,0,0,0.08); 
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-sizing: border-box;
-            position: relative;
-        }
-        .card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
-        }
-        .card.flagged-card {
-            background: #fff8ee;
-            border: 1px dashed #e67e22;
-            opacity: 0.85;
-        }
-        .flagged-badge {
-            display: inline-block;
-            background: #e67e22;
-            color: white;
-            font-size: 9px;
-            font-weight: bold;
-            padding: 2px 6px;
-            border-radius: 10px;
-            margin-bottom: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .photo-box { 
-            width: 60px; 
-            height: 60px; 
-            background: #ddd; 
-            margin: 0 auto 6px; 
-            border-radius: 50%; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            overflow: hidden;
-            border: 2px solid #1B365D;
-        }
-        .photo-box img { 
-            width: 100%; 
-            height: 100%; 
-            object-fit: cover; 
-        }
-        h3 { 
-            font-size: 13px; 
-            margin: 5px 0 3px; 
-            color: #333; 
-            line-height: 1.2; 
-            word-break: break-word; 
-        }
-        p { 
-            font-size: 11px; 
-            color: #666; 
-            margin: 0 0 6px; 
-        }
-        
-        .btn { 
-            display: inline-block; 
-            padding: 4px 6px; 
-            font-size: 10px; 
-            text-decoration: none; 
-            border-radius: 4px; 
-            color: white; 
-            margin: 1px; 
-            font-weight: bold;
-            border: none;
-            cursor: pointer;
-            font-family: inherit;
-        }
-        .btn-edit { background: #3498db; }
-        .btn-edit:hover { background: #2980b9; }
-        .btn-flag { background: #f39c12; }
-        .btn-flag:hover { background: #d68910; }
-        .btn-unflag { background: #27ae60; }
-        .btn-unflag:hover { background: #1e8449; }
-        .btn-delete { background: #e74c3c; }
-        .btn-delete:hover { background: #c0392b; }
 
-        /* Class Filter Navigation Styles */
-        .class-filter-box {
+        /* Top Navigation Bar */
+        .top-bar {
+            background-color: #1B365D;
+            padding: 10px 24px;
             display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            justify-content: center;
-            margin-bottom: 20px;
-            padding: 10px;
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            max-width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+            position: sticky;
+            top: 0;
+            z-index: 900;
         }
-        .filter-btn {
-            background: #ecf0f1;
-            color: #2c3e50;
+        .menu-toggle-btn {
+            font-size: 14px;
+            background-color: #FF9F43;
+            color: #1B365D;
             border: none;
-            padding: 8px 14px;
-            border-radius: 20px;
+            padding: 7px 14px;
+            border-radius: 6px;
             cursor: pointer;
-            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
             font-weight: bold;
-            transition: all 0.2s ease;
         }
-        .filter-btn.active {
+        .menu-toggle-btn:hover { opacity: 0.92; }
+
+        /* Main Page Wrapper */
+        .main-container {
+            max-width: 1320px;
+            margin: 18px auto;
+            padding: 0 18px;
+        }
+
+        /* Hero / Control Panel Card */
+        .control-panel {
+            background: linear-gradient(135deg, #1B365D 0%, #27497a 100%);
+            color: white;
+            border-radius: 14px;
+            padding: 20px 24px;
+            box-shadow: 0 6px 18px rgba(27, 54, 93, 0.18);
+            margin-bottom: 18px;
+        }
+        .panel-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .panel-title h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 0.3px;
+        }
+        .panel-title p {
+            margin: 4px 0 0 0;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-add {
+            background: #FF9F43;
+            color: #1B365D;
+            text-decoration: none;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 13.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .btn-add:hover { background: #ffaf60; }
+        .btn-mass {
+            background: rgba(255,255,255,0.14);
+            color: white;
+            text-decoration: none;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 13.5px;
+            border: 1px solid rgba(255,255,255,0.28);
+        }
+        .btn-mass:hover { background: rgba(255,255,255,0.22); }
+
+        /* Search & Stats Row */
+        .search-stats-row {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .search-form {
+            flex: 1;
+            min-width: 280px;
+            display: flex;
+            gap: 8px;
+            background: white;
+            padding: 5px 6px 5px 14px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+        }
+        .search-form input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 14.5px;
+            color: #1B365D;
+            font-weight: 500;
+        }
+        .btn-search {
             background: #1B365D;
             color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13.5px;
         }
-        .class-group {
-            width: 100%;
+        .btn-search:hover { background: #132744; }
+        .btn-clear {
+            background: #e2e8f0;
+            color: #334155;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 7px;
+            font-weight: bold;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-clear:hover { background: #cbd5e1; }
+
+        .stat-pills {
             display: flex;
-            flex-direction: column;
-            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .stat-pill {
+            background: rgba(255,255,255,0.13);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 14px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 95px;
+        }
+        .stat-pill .num {
+            font-size: 18px;
+            font-weight: bold;
+            color: #FF9F43;
+            display: block;
+        }
+        .stat-pill .lbl {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #e2e8f0;
         }
 
-        /* Sidebar & Navigation Styles */
-        .menu-toggle-btn {
-            font-size: 15px; 
-            background-color: #FF9F43; 
-            color: #1B365D; 
-            border: none;
-            padding: 8px 16px; 
-            border-radius: 5px; 
-            cursor: pointer; 
-            display: inline-flex;
-            align-items: center; 
-            gap: 8px; 
-            font-weight: bold; 
-            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        /* Quick Class Jump Strip */
+        .class-jump-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            align-items: center;
         }
-        .sidebar {
-            height: 100%; 
-            width: 270px; 
-            position: fixed; 
-            top: 0; 
-            left: -270px;
-            background-color: #1B365D; 
-            overflow-y: auto; 
-            transition: left 0.3s ease;
-            padding-top: 20px; 
-            z-index: 10000; 
-            box-shadow: 2px 0 12px rgba(0,0,0,0.4); 
+        .jump-label {
+            font-size: 12.5px;
+            font-weight: bold;
+            color: #64748b;
+            margin-right: 4px;
+        }
+        .jump-chip {
+            background: white;
+            color: #1B365D;
+            border: 1px solid #cbd5e1;
+            padding: 6px 13px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .jump-chip:hover, .jump-chip.active {
+            background: #1B365D;
+            color: white;
+            border-color: #1B365D;
+        }
+        .jump-chip .chip-count {
+            background: #FF9F43;
+            color: #1B365D;
+            padding: 1px 6px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-left: 4px;
+        }
+
+        /* Attractive Class Tile / Card */
+        .class-tile {
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+            margin-bottom: 22px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .class-tile:hover {
+            box-shadow: 0 6px 20px rgba(27, 54, 93, 0.11);
+        }
+
+        /* Tile Header with Section Accent */
+        .tile-header {
+            background: linear-gradient(90deg, #f8fafc 0%, #eef4fb 100%);
+            border-bottom: 2px solid #e2e8f0;
+            border-left: 6px solid #1B365D;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .class-tile.nursery .tile-header { border-left-color: #FF9F43; }
+        .class-tile.lower .tile-header { border-left-color: #2ecc71; }
+        .class-tile.upper .tile-header { border-left-color: #1B365D; }
+
+        .tile-title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .class-badge-icon {
+            background: #1B365D;
+            color: white;
+            font-weight: bold;
+            font-size: 15px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            min-width: 54px;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(27,54,93,0.2);
+        }
+        .class-tile.nursery .class-badge-icon { background: #FF9F43; color: #1B365D; }
+        .class-tile.lower .class-badge-icon { background: #27ae60; color: white; }
+
+        .tile-title-group h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #1B365D;
+        }
+        .tile-sub {
+            font-size: 12.5px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .tile-meta-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .count-badge {
+            background: #1B365D;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            font-weight: bold;
+        }
+        .gender-badge {
+            background: white;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .btn-delete-class {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            padding: 5px 11px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-delete-class:hover { background: #fecaca; }
+
+        /* Clean Responsive Table inside Tile */
+        .table-wrap {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 11px 14px;
             text-align: left;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13.5px;
+        }
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+        tbody tr:hover {
+            background: #f4f8fd;
+        }
+        tbody tr.flagged-row {
+            background: #fffbeb;
+            opacity: 0.78;
+        }
+
+        .avatar-sm {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #cbd5e1;
+            vertical-align: middle;
+        }
+        .avatar-placeholder {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .adm-tag {
+            background: #eef2ff;
+            color: #1B365D;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 12.5px;
+        }
+        .flag-pill {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+
+        /* Action Buttons in Table */
+        .action-btns {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .act-btn {
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .btn-prof { background: #1B365D; color: white; }
+        .btn-prof:hover { background: #27497a; }
+        .btn-hist { background: #e0f2fe; color: #0369a1; }
+        .btn-hist:hover { background: #bae6fd; }
+        .btn-edit { background: #fef3c7; color: #92400e; }
+        .btn-edit:hover { background: #fde68a; }
+        .btn-flag { background: #f1f5f9; color: #475569; }
+        .btn-flag:hover { background: #e2e8f0; }
+        .btn-del { background: #fee2e2; color: #b91c1c; }
+        .btn-del:hover { background: #fecaca; }
+
+        /* Empty Search State Card */
+        .empty-state {
+            background: white;
+            border-radius: 14px;
+            padding: 45px 20px;
+            text-align: center;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+            margin-top: 10px;
+        }
+        .empty-state .icon { font-size: 46px; margin-bottom: 10px; }
+        .empty-state h3 { margin: 0 0 6px 0; color: #1B365D; font-size: 19px; }
+        .empty-state p { margin: 0 0 16px 0; color: #64748b; font-size: 14px; }
+
+        /* Alert Banner */
+        .flash-banner {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-weight: 600;
+            font-size: 13.5px;
+        }
+
+        /* Compact Footer */
+        .compact-footer {
+            max-width: 1320px;
+            margin: 20px auto 16px auto;
+            padding: 0 18px;
+        }
+        .footer-bar {
+            background: #1B365D;
+            color: #e2e8f0;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .footer-bar strong { color: #FF9F43; }
+
+        /* ==================== SIDEBAR DRAWER ==================== */
+        .sidebar {
+            height: 100%;
+            width: 265px;
+            position: fixed;
+            top: 0;
+            left: -265px;
+            background-color: #1B365D;
+            overflow-y: auto;
+            transition: left 0.3s ease;
+            padding-top: 20px;
+            z-index: 10000;
+            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.4);
         }
         .sidebar.active { left: 0; }
-        .sidebar-title { 
-            color: #87CEEB; 
-            padding: 0 20px; 
-            font-size: 18px; 
-            margin-bottom: 20px; 
-            border-bottom: 1px solid rgba(255,255,255,0.1); 
-            padding-bottom: 10px; 
-        }
-        .sidebar a { 
-            padding: 12px 20px; 
-            text-decoration: none; 
-            font-size: 14px; 
-            color: #ffffff; 
-            display: block; 
-        }
-        .sidebar a:hover { 
-            background-color: #87CEEB; 
-            color: #1B365D; 
-            font-weight: bold; 
-        }
-        .sidebar .close-btn { 
-            position: absolute; 
-            top: 10px; 
-            right: 15px; 
-            font-size: 28px; 
-            color: #87CEEB; 
-            cursor: pointer; 
-        }
-        .sidebar-overlay { 
-            display: none; 
-            position: fixed; 
-            top: 0; 
-            left: 0; 
-            width: 100vw; 
-            height: 100vh; 
-            background: rgba(0,0,0,0.5); 
-            z-index: 9999; 
-        }
+        .sidebar-title { color: #87CEEB; padding: 0 20px; font-size: 17px; margin-bottom: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 10px; }
+        .sidebar a { padding: 11px 20px; text-decoration: none; font-size: 14px; color: #ffffff; display: block; }
+        .sidebar a:hover { background-color: #87CEEB; color: #1B365D; font-weight: bold; }
+        .sidebar .close-btn { position: absolute; top: 10px; right: 15px; font-size: 26px; color: #87CEEB; cursor: pointer; padding: 0; }
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); z-index: 9999; }
         .sidebar-overlay.active { display: block; }
 
-        @media print { .no-print { display: none !important; } }
+        /* ================= LARGER LEARNER PHOTOS & CLEARER TEXT ================= */
+        .table-wrap table {
+            min-width: 1050px;
+        }
+
+        .table-wrap th,
+        .table-wrap td {
+            padding: 14px 16px;
+            font-size: 16px;
+            line-height: 1.45;
+        }
+
+        .table-wrap th {
+            font-size: 13px;
+            letter-spacing: 0.6px;
+        }
+
+        .avatar-sm,
+        .avatar-placeholder {
+            width: 76px;
+            height: 76px;
+            min-width: 76px;
+            border-radius: 12px;
+        }
+
+        .avatar-sm {
+            border-width: 3px;
+        }
+
+        .avatar-placeholder {
+            font-size: 25px;
+        }
+
+        .table-wrap td:nth-child(3) .adm-tag {
+            font-size: 15px;
+            padding: 5px 9px;
+        }
+
+        .table-wrap td:nth-child(4) {
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .table-wrap td:nth-child(6) div {
+            font-size: 14px !important;
+        }
+
+        .act-btn {
+            font-size: 13px;
+            padding: 7px 10px;
+        }
+
+        .tile-title-group h2 {
+            font-size: 21px;
+        }
+
+        .class-badge-icon {
+            font-size: 17px;
+        }
+
+        .count-badge,
+        .gender-badge {
+            font-size: 14px;
+        }
+
+        @media (max-width: 700px) {
+            .main-container {
+                padding: 0 10px;
+            }
+
+            .table-wrap th,
+            .table-wrap td {
+                padding: 12px 13px;
+                font-size: 15px;
+            }
+
+            .avatar-sm,
+            .avatar-placeholder {
+                width: 68px;
+                height: 68px;
+                min-width: 68px;
+            }
+
+            .table-wrap td:nth-child(4) {
+                font-size: 16px;
+            }
+
+            .act-btn {
+                font-size: 12.5px;
+                padding: 7px 9px;
+            }
+        }
+
     </style>
 </head>
 <body>
 
-    <!-- 1. Sliding Sidebar Drawer -->
-    <div id="sidebar" class="sidebar no-print">
+    <!-- Sliding Sidebar Drawer -->
+    <div id="sidebar" class="sidebar">
         <a href="javascript:void(0)" class="close-btn" onclick="toggleSidebar()">&times;</a>
         <h3 class="sidebar-title">Kihani School Menu</h3>
         <a href="{{ url_for('home') }}">🏠 Home</a>
@@ -237,229 +594,292 @@
         <a href="{{ url_for('timetable') }}">📅 Timetable</a>
         <a href="{{ url_for('performance') }}">📈 Learner Performance</a>
         <a href="{{ url_for('settings') }}">⚙️ System Settings</a>
-        <a href="{{ url_for('logout') }}" style="color: #FF9F43; font-weight: bold; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">🚪 Logout</a>
+        <a href="{{ url_for('logout') }}" style="color: #FF9F43; font-weight: bold; margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);">🚪 Logout</a>
     </div>
+    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
 
-    <!-- 2. Dark Backdrop Overlay -->
-    <div id="sidebar-overlay" class="sidebar-overlay no-print" onclick="toggleSidebar()"></div>
-
-    <!-- 3. Top Header Bar -->
-    <div class="no-print" style="background-color: #1B365D; padding: 12px 25px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.15); margin-bottom: 20px;">
-        <div style="display: flex; align-items: center; gap: 15px;">
+    <!-- Top Header Bar -->
+    <div class="top-bar">
+        <div style="display: flex; align-items: center; gap: 14px;">
             <button class="menu-toggle-btn" onclick="toggleSidebar()">&#9776; Menu</button>
-            <img src="{{ url_for('static', filename='badge.png') }}" style="height: 38px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);">
+            <img src="{{ url_for('static', filename='badge.png') }}" style="height: 34px; border-radius: 4px;">
         </div>
-        <div style="color: white; font-weight: bold; font-size: 18px; letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.6);">
+        <div style="color: white; font-weight: bold; font-size: 16px; letter-spacing: 1px;">
             KIHANI PRIMARY SCHOOL
         </div>
     </div>
 
     <div class="main-container">
-        <h2 style="text-align:center; color: #1B365D; margin-top: 0;">👥 Enrolled Students Directory</h2>
-        <p style="text-align:center; margin-bottom: 20px;"><a href="{{ url_for('home') }}" style="color: #3498db; text-decoration: none; font-weight: bold;">← Back to Main Dashboard</a></p>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% with messages = get_flashed_messages() %}
             {% if messages %}
-                <div style="margin-bottom: 15px;">
-                    {% for category, message in messages %}
-                        <div style="padding: 10px 15px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-bottom: 8px;
-                                    background: {{ '#d4edda' if category == 'success' else ('#fff3cd' if category == 'warning' else '#f8d7da') }};
-                                    color: {{ '#155724' if category == 'success' else ('#856404' if category == 'warning' else '#721c24') }};
-                                    border: 1px solid {{ '#c3e6cb' if category == 'success' else ('#ffeeba' if category == 'warning' else '#f5c6cb') }};">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                </div>
+                {% for msg in messages %}
+                    <div class="flash-banner">{{ msg }}</div>
+                {% endfor %}
             {% endif %}
         {% endwith %}
 
-        <!-- Search Block -->
-        <div style="margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); max-width: 100%; margin-left: auto; margin-right: auto;">
-            <form method="GET" action="{{ url_for('students') }}" style="display: flex; gap: 10px; align-items: center;">
-                <input type="text" name="search" id="searchInput" value="{{ search_query if search_query else '' }}" 
-                       placeholder="🔍 Type student name or admission number to search..." 
-                       style="flex: 1; padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 14px;">
-                
-                <button type="submit" 
-                        style="background: #1B365D; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: bold;">
-                    Search
-                </button>
-                
-                {% if search_query %}
-                <a href="{{ url_for('students') }}" 
-                   style="background: #95a5a6; color: white; text-decoration: none; padding: 10px 15px; border-radius: 5px; font-size: 14px; font-weight: bold; text-align: center; display: inline-block;">
-                    Clear
-                </a>
-                {% endif %}
-            </form>
-        </div>
+        <!-- Top Hero Control Panel -->
+        <div class="control-panel">
+            <div class="panel-top">
+                <div class="panel-title">
+                    <h1>Registered Learners Directory</h1>
+                    <p>Search by learner name or admission number — only matching classes are displayed.</p>
+                </div>
+                <div class="quick-actions">
+                    <a href="{{ url_for('enrollment') }}" class="btn-add">➕ Enroll New Pupil</a>
+                    <a href="{{ url_for('mass_enrollment') }}" class="btn-mass">📦 Mass Upload</a>
+                </div>
+            </div>
 
-        <!-- Class Selection Tabs -->
-        <div class="class-filter-box">
-            <button class="filter-btn active" data-class="ALL" onclick="filterClass('ALL')">Show All Classes</button>
-            <button class="filter-btn" data-class="Baby" onclick="filterClass('Baby')">Baby</button>
-            <button class="filter-btn" data-class="Middle" onclick="filterClass('Middle')">Middle</button>
-            <button class="filter-btn" data-class="Top" onclick="filterClass('Top')">Top</button>
-            <button class="filter-btn" data-class="P1" onclick="filterClass('P1')">P1</button>
-            <button class="filter-btn" data-class="P2" onclick="filterClass('P2')">P2</button>
-            <button class="filter-btn" data-class="P3" onclick="filterClass('P3')">P3</button>
-            <button class="filter-btn" data-class="P4" onclick="filterClass('P4')">P4</button>
-            <button class="filter-btn" data-class="P5" onclick="filterClass('P5')">P5</button>
-            <button class="filter-btn" data-class="P6" onclick="filterClass('P6')">P6</button>
-            <button class="filter-btn" data-class="P7" onclick="filterClass('P7')">P7</button>
-        </div>
+            <div class="search-stats-row">
+                <form method="GET" action="{{ url_for('students') }}" class="search-form">
+                    <input type="text" id="liveSearchInput" name="search" value="{{ search_query }}" placeholder="Type pupil's name or admission no. (e.g., Trinah or 2026/164)..." autocomplete="off">
+                    {% if search_query %}
+                        <a href="{{ url_for('students') }}" class="btn-clear">✕ Clear</a>
+                    {% endif %}
+                    <button type="submit" class="btn-search">🔍 Search</button>
+                </form>
 
-        <!-- Main Display Container -->
-        <div style="width: 100%;">
-            {% set classes = ['Baby', 'Middle', 'Top', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'] %}
-            
-            {% for current_class in classes %}
-                <!-- Class Specific Section Wrapper -->
-                <div class="class-group" id="group-{{ current_class }}">
-                    
-                    <!-- Class Header with Delete Action Block -->
-                    <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin: 15px 0 10px; border-bottom: 2px solid #87CEEB; padding-bottom: 5px;">
-                        <h3 style="color: #1B365D; font-size: 18px; margin: 0; font-weight: bold;">{{ current_class }} Learner List</h3>
-                        
-                        <form action="{{ url_for('delete_class', class_name=current_class) }}" method="POST" 
-                              onsubmit="return confirm('⚠️ CRITICAL WARNING!\n\nAre you sure you want to delete the ENTIRE {{ current_class }} class?');">
-                            <button type="submit" style="background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">
-                                🗑️ Delete Class
-                            </button>
-                        </form>
+                <div class="stat-pills">
+                    <div class="stat-pill">
+                        <span class="num" id="visibleLearnerCount">{{ students|length }}</span>
+                        <span class="lbl">{% if search_query %}Matches{% else %}Learners{% endif %}</span>
                     </div>
-
-                    <div class="container">
-                        {% set class_has_students = namespace(found=false) %}
-                        
-                        {% for student in students %}
-                            {% set st_class = student[3] | string | upper | replace('.', '') | replace(' ', '') %}
-                            {% set cur_class_norm = current_class | upper | replace('.', '') | replace(' ', '') %}
-                            {% set is_flagged = student['is_flagged'] if 'is_flagged' in student.keys() else 0 %}
-                            
-                            {% if st_class == cur_class_norm or (cur_class_norm in ['BABY', 'MIDDLE', 'TOP'] and st_class == 'NURSERY') %}
-                                {% set class_has_students.found = true %}
-                                <div class="card {{ 'flagged-card' if is_flagged else '' }}" 
-                                     title="Click to view full profile analysis!"
-                                     style="cursor: pointer;"
-                                     onclick="window.location.href='{{ url_for('student_profile', admission_no=student[1]) }}'">
-                                    
-                                    {% if is_flagged %}
-                                        <div class="flagged-badge">🚩 Flagged</div>
-                                    {% endif %}
-
-                                    <div class="photo-box">
-                                        {% if student[10] %}
-                                            <img src="{{ url_for('static', filename='photos/' + student[10]) }}" alt="Student Photo">
-                                        {% else %}
-                                            <div style="display: flex; align-items: center; justify-content: center; height: 100%; background: #ddd; border-radius: 50%; color: #555; font-weight: bold; font-size: 10px;">👤 Profile</div>
-                                        {% endif %}
-                                    </div>
-
-                                    <h3>{{ student[4] if student[4] else "Unnamed Student" }}</h3>
-                                    
-                                    <p style="color: #2980b9; font-weight: bold;">Code: {{ student[1] }}</p>
-                                    <p>Class: {{ student[3] if student[3] else "No Class" }}</p>
-
-                                    <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;" onclick="event.stopPropagation();">
-                                        <a href="{{ url_for('edit_student', id=student[0]) }}?redirect_class={{ current_class }}" class="btn btn-edit">Edit</a>
-                                        
-                                        <form action="{{ url_for('toggle_flag_student', id=student[0]) }}" method="POST" style="display: inline; margin: 0;">
-                                            {% if is_flagged %}
-                                                <button type="submit" class="btn btn-unflag" title="Restore learner to active lists and reports">Unflag</button>
-                                            {% else %}
-                                                <button type="submit" class="btn btn-flag" title="Hide learner from active lists, marks, and reports without deleting data" onclick="return confirm('Flag {{ student[4] }}? They will be hidden from mark entry, report cards, and active lists until unflagged.');">Flag</button>
-                                            {% endif %}
-                                        </form>
-
-                                        <a href="{{ url_for('delete_student', id=student[0]) }}" class="btn btn-delete" onclick="return confirm('Are you sure you want to permanently delete this profile?');">Delete</a>
-                                    </div>
-                                </div>
-                            {% endif %}
-                        {% endfor %}
-                        
-                        {% if not class_has_students.found %}
-                            <p style="text-align: left; color: #95a5a6; font-size: 12px; margin: 5px 0; width: 100%;">No learners registered under {{ current_class }} yet.</p>
-                        {% endif %}
+                    <div class="stat-pill">
+                        <span class="num" id="visibleClassCount">{{ grouped_classes|length }}</span>
+                        <span class="lbl">Classes Shown</span>
                     </div>
                 </div>
-            {% endfor %}
+            </div>
         </div>
+
+        {% if grouped_classes %}
+            <!-- Class Filter / Jump Chips (Only classes with matching learners appear) -->
+            <div class="class-jump-bar" id="classJumpBar">
+                <span class="jump-label">Filter Class:</span>
+                <button type="button" class="jump-chip active" data-target="ALL" onclick="filterClassTile('ALL', this)">
+                    All Shown <span class="chip-count">{{ students|length }}</span>
+                </button>
+                {% for grp in grouped_classes %}
+                    <button type="button" class="jump-chip" data-target="tile-{{ loop.index }}" onclick="filterClassTile('tile-{{ loop.index }}', this)">
+                        {{ grp.class_name }} <span class="chip-count">{{ grp.learners|length }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+
+            <!-- Class Tiles (Only non-empty classes are rendered) -->
+            <div id="classTilesContainer">
+                {% for grp in grouped_classes %}
+                    {% set c_upper = grp.class_name|upper %}
+                    {% set tier_class = 'nursery' if c_upper in ['BABY', 'MIDDLE', 'TOP', 'BABY CLASS', 'MIDDLE CLASS', 'TOP CLASS'] else ('lower' if c_upper in ['P1', 'P2', 'P3', 'P.1', 'P.2', 'P.3'] else 'upper') %}
+                    
+                    <div class="class-tile {{ tier_class }}" id="tile-{{ loop.index }}" data-class-name="{{ grp.class_name }}">
+                        <div class="tile-header">
+                            <div class="tile-title-group">
+                                <div class="class-badge-icon">{{ grp.class_name }}</div>
+                                <div>
+                                    <h2>{{ grp.class_name }} Class</h2>
+                                    <div class="tile-sub">
+                                        {% if tier_class == 'nursery' %}Nursery Section{% elif tier_class == 'lower' %}Lower Primary Section{% else %}Upper Primary Section{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tile-meta-actions">
+                                <span class="gender-badge">👦 {{ grp.boys }} Boys &nbsp;|&nbsp; 👧 {{ grp.girls }} Girls</span>
+                                <span class="count-badge tile-count-badge">{{ grp.learners|length }} Learner{% if grp.learners|length != 1 %}s{% endif %}</span>
+                                {% if not search_query %}
+                                    <form method="POST" action="{{ url_for('delete_class', class_name=grp.class_name) }}" onsubmit="return confirm('Delete all learners in {{ grp.class_name }}?');" style="margin:0;">
+                                        <button type="submit" class="btn-delete-class">🗑️ Clear Class</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width: 45px;">#</th>
+                                        <th style="width: 60px;">Photo</th>
+                                        <th style="width: 135px;">Admission No.</th>
+                                        <th>Full Name</th>
+                                        <th style="width: 90px;">Gender</th>
+                                        <th>Parent / Contact</th>
+                                        <th style="width: 295px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for st in grp.learners %}
+                                    <tr class="learner-row {% if st.is_flagged %}flagged-row{% endif %}" data-search="{{ (st.name ~ ' ' ~ st.admission_no ~ ' ' ~ grp.class_name)|lower }}">
+                                        <td class="row-num" style="font-weight: bold; color: #64748b;">{{ loop.index }}</td>
+                                        <td>
+                                            {% if st.photo %}
+                                                <img src="{{ url_for('static', filename='photos/' + st.photo) }}" class="avatar-sm" alt="Photo">
+                                            {% else %}
+                                                <span class="avatar-placeholder">{{ st.name[0]|upper if st.name else '?' }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><span class="adm-tag">{{ st.admission_no }}</span></td>
+                                        <td style="font-weight: 700; color: #1B365D;">
+                                            {{ st.name }}
+                                            {% if st.is_flagged %}
+                                                <span class="flag-pill">Flagged</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ st.gender or '-' }}</td>
+                                        <td style="color: #475569;">
+                                            {{ st.parent or '-' }}
+                                            {% if st.phone or st.parent_contact %}
+                                                <div style="font-size: 12px; color: #64748b;">📞 {{ st.phone or st.parent_contact }}</div>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="action-btns">
+                                                <a href="{{ url_for('student_profile', admission_no=st.admission_no) }}" class="act-btn btn-prof">👤 Profile</a>
+                                                <a href="{{ url_for('student_history', adm_no=st.admission_no) }}" class="act-btn btn-hist">📜 History</a>
+                                                <a href="{{ url_for('edit_student', id=st.id) }}" class="act-btn btn-edit">✏️ Edit</a>
+                                                <form method="POST" action="{{ url_for('toggle_flag_student', id=st.id) }}" style="margin:0;">
+                                                    <button type="submit" class="act-btn btn-flag" title="Flag / Unflag learner">
+                                                        {% if st.is_flagged %}✅ Unflag{% else %}🚩 Flag{% endif %}
+                                                    </button>
+                                                </form>
+                                                <a href="{{ url_for('delete_student', id=st.id) }}" class="act-btn btn-del" onclick="return confirm('Delete {{ st.name }} permanently?');">🗑️</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Dynamic Empty State for Instant Typing Search -->
+            <div class="empty-state" id="liveEmptyState" style="display: none;">
+                <div class="icon">🔎</div>
+                <h3>No Matching Learner Found</h3>
+                <p>No pupil matched your search term. Try another name or admission number.</p>
+            </div>
+
+        {% else %}
+            <div class="empty-state">
+                <div class="icon">🔎</div>
+                <h3>No Learners Found</h3>
+                {% if search_query %}
+                    <p>No learner matched "<strong>{{ search_query }}</strong>" in any class.</p>
+                    <a href="{{ url_for('students') }}" class="btn-add">Show All Classes & Learners</a>
+                {% else %}
+                    <p>No students are currently registered in the system.</p>
+                    <a href="{{ url_for('enrollment') }}" class="btn-add">➕ Enroll First Pupil</a>
+                {% endif %}
+            </div>
+        {% endif %}
+
     </div>
 
-    <!-- JavaScript to filter classes & preserve selected class active tab -->
-    <script>
-    function filterClass(className, saveState = true) {
-        let buttons = document.getElementsByClassName('filter-btn');
-        for (let i = 0; i < buttons.length; i++) {
-            buttons[i].classList.remove('active');
-            if (buttons[i].getAttribute('data-class') === className) {
-                buttons[i].classList.add('active');
-            }
-        }
-
-        let groups = document.getElementsByClassName('class-group');
-        for (let i = 0; i < groups.length; i++) {
-            if (className === 'ALL') {
-                groups[i].style.display = 'flex';
-            } else {
-                if (groups[i].id === 'group-' + className) {
-                    groups[i].style.display = 'flex';
-                } else {
-                    groups[i].style.display = 'none';
-                }
-            }
-        }
-
-        if (saveState) {
-            localStorage.setItem('active_student_class', className);
-        }
-    }
-
-    function toggleSidebar() {
-        const sidebar = document.getElementById("sidebar");
-        const overlay = document.getElementById("sidebar-overlay");
-        sidebar.classList.toggle("active");
-        overlay.classList.toggle("active");
-    }
-
-    // Automatically load saved active class or show ALL classes if performing a search
-    window.addEventListener('DOMContentLoaded', () => {
-        const urlParams = new URLSearchParams(window.location.search);
-        const searchQuery = urlParams.get('search');
-        const urlClass = urlParams.get('class') || urlParams.get('redirect_class');
-        const savedClass = localStorage.getItem('active_student_class');
-
-        if (searchQuery && searchQuery.trim() !== '') {
-            // When performing a search, show ALL classes so matching students aren't hidden by tab filters
-            filterClass('ALL', false);
-        } else if (urlClass) {
-            filterClass(urlClass, true);
-        } else if (savedClass) {
-            filterClass(savedClass, false);
-        } else {
-            filterClass('ALL', false);
-        }
-    });
-    </script>
-
-    <!-- Footer -->
-    <footer class="no-print" style="margin-top: 50px; text-align: center; font-family: Arial, sans-serif; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 100%; margin-bottom: 30px;">
-        <div style="background: #87CEEB; padding: 20px 15px; border-bottom: 5px solid #1B365D;">
-            <strong style="color: #1B365D; font-size: 18px; letter-spacing: 1px;">
-                KIHANI PRIMARY SCHOOL
-            </strong><br>
-            <span style="color: #1B365D; font-weight: bold; font-size: 13px; display: inline-block; margin-top: 5px;">
-                📍 Kitembeya Village, Kikyenkye Sub-County &nbsp;|&nbsp; 📬 P.O. Box 229, Ibanda, Uganda
-            </span>
-        </div>
-        <div style="background: #FF9F43; padding: 12px; color: white; font-weight: bold; font-size: 13px;">
-            📞 <span style="color: #1B365D;">0741659188 / 0775786494</span> &nbsp;&nbsp;•&nbsp;&nbsp; ✉️ <span style="color: #1B365D;">kihanips299@gmail.com</span>
-        </div>
-        <div style="background: #1B365D; padding: 8px; color: #87CEEB; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">
-            School Management Information System
+    <!-- Compact Single-Line Footer -->
+    <footer class="compact-footer">
+        <div class="footer-bar">
+            <span><strong>KIHANI PRIMARY SCHOOL</strong> — Kitembeya Village, Kikyenkye Sub-County | P.O. Box 229, Ibanda</span>
+            <span>📞 0741659188 / 0775786494 &nbsp;•&nbsp; ✉️ kihanips299@gmail.com</span>
         </div>
     </footer>
 
+    <script>
+        function toggleSidebar() {
+            document.getElementById("sidebar").classList.toggle("active");
+            document.getElementById("sidebar-overlay").classList.toggle("active");
+        }
+
+        // Filter to a specific class tile when clicking a class jump chip
+        function filterClassTile(tileId, btn) {
+            document.querySelectorAll('.jump-chip').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+
+            const tiles = document.querySelectorAll('.class-tile');
+            tiles.forEach(tile => {
+                if (tileId === 'ALL' || tile.id === tileId) {
+                    tile.style.display = '';
+                } else {
+                    tile.style.display = 'none';
+                }
+            });
+        }
+
+        // Instant client-side filtering: hides any class tile with 0 matching learners
+        const searchInput = document.getElementById('liveSearchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                const query = this.value.trim().toLowerCase();
+                const tiles = document.querySelectorAll('.class-tile');
+                const chips = document.querySelectorAll('.jump-chip[data-target^="tile-"]');
+                let totalVisibleLearners = 0;
+                let totalVisibleClasses = 0;
+
+                // Reset active chip to ALL while typing
+                document.querySelectorAll('.jump-chip').forEach(c => c.classList.remove('active'));
+                const allChip = document.querySelector('.jump-chip[data-target="ALL"]');
+                if (allChip) allChip.classList.add('active');
+
+                tiles.forEach(tile => {
+                    const rows = tile.querySelectorAll('.learner-row');
+                    let classMatches = 0;
+
+                    rows.forEach(row => {
+                        const hay = row.getAttribute('data-search') || '';
+                        if (!query || hay.includes(query)) {
+                            row.style.display = '';
+                            classMatches++;
+                            row.querySelector('.row-num').textContent = classMatches;
+                        } else {
+                            row.style.display = 'none';
+                        }
+                    });
+
+                    const correspondingChip = document.querySelector(`.jump-chip[data-target="${tile.id}"]`);
+
+                    if (classMatches > 0) {
+                        tile.style.display = '';
+                        totalVisibleClasses++;
+                        totalVisibleLearners += classMatches;
+                        const badge = tile.querySelector('.tile-count-badge');
+                        if (badge) {
+                            badge.textContent = `${classMatches} Learner${classMatches !== 1 ? 's' : ''}`;
+                        }
+                        if (correspondingChip) {
+                            correspondingChip.style.display = '';
+                            const chipCount = correspondingChip.querySelector('.chip-count');
+                            if (chipCount) chipCount.textContent = classMatches;
+                        }
+                    } else {
+                        // Completely hide empty class tiles & their filter chips!
+                        tile.style.display = 'none';
+                        if (correspondingChip) {
+                            correspondingChip.style.display = 'none';
+                        }
+                    }
+                });
+
+                const learnerCounter = document.getElementById('visibleLearnerCount');
+                const classCounter = document.getElementById('visibleClassCount');
+                const allChipCount = allChip ? allChip.querySelector('.chip-count') : null;
+                if (learnerCounter) learnerCounter.textContent = totalVisibleLearners;
+                if (classCounter) classCounter.textContent = totalVisibleClasses;
+                if (allChipCount) allChipCount.textContent = totalVisibleLearners;
+
+                const emptyState = document.getElementById('liveEmptyState');
+                const jumpBar = document.getElementById('classJumpBar');
+                if (emptyState) {
+                    emptyState.style.display = totalVisibleLearners === 0 ? 'block' : 'none';
+                }
+                if (jumpBar) {
+                    jumpBar.style.display = totalVisibleLearners === 0 ? 'none' : 'flex';
+                }
+            });
+        }
+    </script>
 </body>
 </html>

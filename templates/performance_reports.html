@@ -1,234 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kihani PS - Performance Analysis Dashboard</title>
-    <!-- Include Chart.js Library -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; margin: 0; padding: 0; color: #333; }
-        .main-container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
-        .back-btn { text-decoration: none; color: #1B365D; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px; transition: 0.2s; }
-        .back-btn:hover { color: #27ae60; }
-        
-        .header-title { margin-bottom: 30px; }
-        .header-title h1 { color: #1B365D; margin: 0; font-size: 28px; }
-        .header-title p { color: #666; margin: 5px 0 0 0; }
-
-        /* Chart Container */
-        .chart-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 30px; }
-
-        /* Exam Switcher Toolbar */
-        .exam-picker-card { background: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 25px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-        .exam-picker-card select { padding: 8px 15px; border-radius: 5px; border: 1px solid #1B365D; font-weight: bold; color: #1B365D; font-size: 14px; cursor: pointer; background: #f8f9fa; }
-
-        /* Card Grid for Ranked Classes */
-        .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; margin-top: 20px; }
-        
-        /* Ranked Performance Card */
-        .rank-card { background: white; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden; position: relative; border-left: 8px solid; transition: transform 0.2s, box-shadow 0.2s; }
-        .rank-card:hover { transform: translateY(-4px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
-        
-        /* Card Header */
-        .card-header { padding: 20px; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #f1f2f6; }
-        .class-badge { font-size: 24px; font-weight: 800; color: #1B365D; margin: 0; }
-        .rank-badge { background: #f1f2f6; color: #2f3542; font-weight: bold; font-size: 14px; padding: 4px 10px; border-radius: 20px; }
-        
-        /* Card Body */
-        .card-body { padding: 20px; }
-        .stat-line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-        .average-big { font-size: 32px; font-weight: 800; margin: 0; }
-        .average-label { font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: 0.5px; }
-        
-        /* Division Badges Matrix */
-        .division-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
-        .div-box { background: #f8f9fa; border-radius: 4px; padding: 8px 2px; border: 1px solid #e9ecef; }
-        .div-name { font-size: 9px; font-weight: bold; color: #7f8c8d; }
-        .div-count { font-size: 13px; font-weight: bold; color: #2c3e50; margin-top: 3px; }
-
-        /* Top Performers Section */
-        .performers-section { margin-top: 15px; padding-top: 10px; border-top: 1px dashed #e9ecef; }
-        .performer-box { background: #f8f9fa; padding: 8px 12px; border-radius: 6px; margin-top: 6px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
-
-        .performance-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; color: white; font-size: 11px; font-weight: bold; text-transform: uppercase; }
-
-        /* Empty state wrapper */
-        .empty-state { background: white; border-radius: 8px; text-align: center; padding: 60px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
-
-        /* Sidebar & Navigation Styles */
-        .menu-toggle-btn { font-size: 15px; background-color: #FF9F43; color: #1B365D; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-weight: bold; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: opacity 0.2s; }
-        .sidebar { height: 100%; width: 270px; position: fixed; top: 0; left: -270px; background-color: #1B365D; overflow-y: auto; transition: left 0.3s ease; padding-top: 20px; z-index: 10000; box-shadow: 2px 0 12px rgba(0, 0, 0, 0.4); text-align: left; }
-        .sidebar.active { left: 0; }
-        .sidebar-title { color: #87CEEB; padding: 0 20px; font-size: 18px; margin-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 10px; }
-        .sidebar a { padding: 12px 20px; text-decoration: none; font-size: 14px; color: #ffffff; display: block; transition: background 0.2s; }
-        .sidebar a:hover { background-color: #87CEEB; color: #1B365D; font-weight: bold; }
-        .sidebar .close-btn { position: absolute; top: 10px; right: 15px; font-size: 28px; color: #87CEEB; cursor: pointer; padding: 0; }
-        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); z-index: 9999; }
-        .sidebar-overlay.active { display: block; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kihani PS | Academic Reports Centre</title>
+<style>
+:root{--navy:#1B365D;--orange:#FF9F43;--ink:#263445;--muted:#6b7788;--bg:#f3f6fa;--line:#e5eaf0;--green:#168653;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+.topbar{background:var(--navy);color:white;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:15px;box-shadow:0 3px 12px #0002}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.5px}.brand img{height:42px;width:42px;object-fit:contain;border-radius:5px;background:#fff}.top-actions{display:flex;align-items:center;gap:10px}.top-actions a,.top-actions button{color:var(--navy);background:var(--orange);border:0;border-radius:6px;padding:9px 13px;font-weight:700;text-decoration:none;cursor:pointer}
+.wrap{max-width:1350px;margin:25px auto;padding:0 18px}.back{color:var(--navy);text-decoration:none;font-weight:700;display:inline-block;margin-bottom:16px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:18px}.heading h1{margin:0;color:var(--navy);font-size:28px}.heading p{margin:7px 0;color:var(--muted)}.period{background:#e8edf5;color:var(--navy);padding:8px 12px;border-radius:20px;font-size:13px;font-weight:700;white-space:nowrap}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px;box-shadow:0 3px 12px #152b4610}.filters{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:12px;align-items:end}.field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px}.field select{width:100%;padding:11px;border:1px solid #cbd4df;border-radius:7px;background:#fff;color:var(--ink);font-size:14px}.filter-actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:7px;padding:11px 15px;font-weight:700;cursor:pointer}.btn-primary{background:var(--navy);color:#fff}.btn-light{background:#edf1f6;color:var(--navy)}.mode-tabs{display:flex;gap:8px;margin-bottom:15px;flex-wrap:wrap}.mode-tabs a{padding:9px 14px;border-radius:7px;text-decoration:none;color:var(--navy);background:#edf1f6;font-weight:700;font-size:13px}.mode-tabs a.active{background:var(--navy);color:#fff}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0}.kpi{background:#fff;border:1px solid var(--line);border-radius:11px;padding:17px;box-shadow:0 3px 12px #152b4608}.kpi span{display:block;color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}.kpi strong{display:block;color:var(--navy);font-size:29px;margin-top:8px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 0 14px}.section-title h2{font-size:18px;color:var(--navy);margin:0}.section-title small{color:var(--muted)}.grid-two{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}.chart-box{min-height:270px}.chart-list{display:flex;flex-direction:column;gap:13px;padding:8px 2px}.chart-row{display:grid;grid-template-columns:minmax(75px,110px) 1fr 48px;gap:10px;align-items:center;font-size:12px}.chart-label{font-weight:700;color:var(--ink);overflow-wrap:anywhere}.bar-track{height:15px;background:#edf1f6;border-radius:20px;overflow:hidden}.bar-fill{height:100%;min-width:0;border-radius:20px;background:#2e86ab}.bar-fill.navy{background:var(--navy)}.bar-fill.green{background:var(--green)}.bar-value{text-align:right;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}.chart-empty{padding:55px 12px;text-align:center;color:var(--muted);font-size:13px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}th{background:#f0f3f8;color:var(--navy);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.35px}th,td{padding:11px 10px;border-bottom:1px solid var(--line)}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.rank{font-weight:800;color:var(--navy)}.positive{color:var(--green);font-weight:800}.negative{color:var(--red);font-weight:800}.neutral{color:var(--muted);font-weight:700}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf1f6;font-size:11px;font-weight:700}.coverage{height:7px;background:#edf1f6;border-radius:10px;overflow:hidden;min-width:75px}.coverage i{display:block;height:100%;background:#2e86ab}.empty{padding:30px;text-align:center;color:var(--muted);background:#f8fafc;border-radius:8px}.compare-controls{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;align-items:end}.checkline{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13px;color:var(--ink)}.report-head{display:none;text-align:center;margin-bottom:20px}.report-head h1{margin:5px;color:var(--navy);font-size:21px}.report-head h2{font-size:17px;margin:5px}.report-head p{font-size:12px;color:#555;margin:3px}.note{font-size:12px;color:var(--muted);line-height:1.5}.footer-sign{display:none;margin-top:38px;grid-template-columns:1fr 1fr;gap:60px}.footer-sign div{border-top:1px solid #555;padding-top:7px;font-size:12px}.sidebar{position:fixed;z-index:1000;left:-275px;top:0;height:100%;width:270px;background:var(--navy);padding:22px 0;transition:left .25s;overflow:auto}.sidebar.open{left:0}.sidebar h3{color:#87ceeb;padding:0 20px}.sidebar a{display:block;color:white;text-decoration:none;padding:11px 20px;font-size:14px}.sidebar a:hover{background:#87ceeb;color:var(--navy)}.overlay{display:none;position:fixed;inset:0;background:#0008;z-index:999}.overlay.open{display:block}
+@media(max-width:850px){.filters{grid-template-columns:repeat(2,1fr)}.grid-two{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.heading{display:block}.period{display:inline-block;margin-top:8px}.compare-controls{grid-template-columns:1fr 1fr}.topbar{padding:10px 12px}.brand{font-size:13px}.top-actions a{font-size:12px;padding:8px}}
+@media(max-width:480px){.filters,.compare-controls{grid-template-columns:1fr}.kpis{gap:8px}.kpi{padding:12px}.kpi strong{font-size:23px}.wrap{padding:0 11px}.panel{padding:13px}.brand img{height:34px;width:34px}}
+@media print{
+ @page{size:A4 landscape;margin:14mm 13mm 15mm}
+ html,body{background:#fff!important;color:#17212f!important;font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .topbar,.back,.filters-panel,.mode-tabs,.no-print,.sidebar,.overlay{display:none!important}
+ .wrap{width:100%;max-width:none;margin:0;padding:0}
+ .report-head{display:block;text-align:center;margin:0 0 18pt;padding:0 0 10pt;border-bottom:2px solid #1B365D}
+ .report-head h2{font-size:15pt;letter-spacing:1pt;color:#1B365D;margin:0 0 4pt}
+ .report-head h1{font-size:20pt;line-height:1.2;color:#1B365D;margin:4pt 0 7pt}
+ .report-head p{font-size:10.5pt;color:#333;margin:3pt 0}
+ /* The on-screen heading duplicates the formal printed report heading. */
+ .wrap > .heading{display:none!important}
+ .heading{margin:0 0 12pt}
+ .heading h1{font-size:17pt}
+ .panel,.kpi{background:#fff!important;box-shadow:none!important;border:1px solid #cbd3dd;border-radius:3px;break-inside:avoid;padding:13pt;margin-bottom:13pt}
+ .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10pt;margin:0 0 14pt}
+ .kpi span{font-size:9pt;letter-spacing:.3pt;color:#4b5563}
+ .kpi strong{font-size:22pt;line-height:1.15;margin-top:6pt;color:#1B365D}
+ .grid-two{display:grid;grid-template-columns:1.15fr 1fr;gap:12pt;align-items:stretch}
+ .chart-box{min-height:0}
+ .chart-list{gap:10pt;padding:5pt 0}
+ .chart-row{font-size:10pt;grid-template-columns:85pt 1fr 48pt;gap:9pt}
+ .chart-label,.bar-value{font-size:10pt}
+ .bar-track{height:13pt;background:#edf1f6!important}
+ .section-title{margin:0 0 10pt}
+ .section-title h2{font-size:14pt;color:#1B365D}
+ .section-title small{font-size:9pt}
+ .table-wrap{overflow:visible}
+ table{width:100%;min-width:0!important;border-collapse:collapse;table-layout:auto;font-size:10pt;break-inside:auto}
+ thead{display:table-header-group}
+ tfoot{display:table-footer-group}
+ tr{break-inside:avoid;page-break-inside:avoid}
+ th{font-size:8.5pt;letter-spacing:.2pt;background:#e9eef5!important;color:#1B365D!important}
+ th,td{padding:7pt 6pt;border-bottom:1px solid #cfd6df;vertical-align:top}
+ td{font-size:10pt;overflow-wrap:anywhere}
+ .coverage{min-width:55pt;height:6pt}
+ .pill{font-size:8.5pt}
+ .positive,.negative,.neutral{font-weight:700}
+ /* Give the main ranking, subject analysis and class-by-class details room. */
+ .grid-two + .panel{break-before:page}
+ .grid-two + .panel + .grid-two{break-before:page}
+ .grid-two + .panel + .grid-two + .panel{break-before:page}
+ .footer-sign{display:grid;grid-template-columns:1fr 1fr;gap:75pt;margin:32pt 0 8pt;break-inside:avoid}
+ .footer-sign div{font-size:10pt;padding-top:8pt;min-height:28pt;border-top:1px solid #333}
+ .note{font-size:9.5pt;line-height:1.5;color:#333}
+ .empty,.chart-empty{font-size:10pt;color:#4b5563}
+ .panel h3{break-after:avoid}
+}
+</style>
 </head>
 <body>
-
-    <!-- 1. Sliding Sidebar Drawer -->
-    <div id="sidebar" class="sidebar">
-        <a href="javascript:void(0)" class="close-btn" onclick="toggleSidebar()">&times;</a>
-        <h3 class="sidebar-title">Kihani School Menu</h3>
-        <a href="{{ url_for('home') }}">🏠 Home</a>
-        <a href="{{ url_for('enrollment') }}">📥 Enrollment</a>
-        <a href="{{ url_for('mass_enrollment') }}">📦 Mass Enrollment</a>
-        <a href="{{ url_for('students') }}">👥 All Students</a>
-        <a href="{{ url_for('manage_teachers') }}">👨‍🏫 Manage Teachers</a>
-        <a href="{{ url_for('manage_allocations') }}">📋 Manage Allocations</a>
-        <a href="{{ url_for('manage_marks') }}">📝 Enter Student Marks</a>
-        <a href="{{ url_for('mass_upload_marks') }}">📤 Mass Upload Marks</a>
-        <a href="{{ url_for('report_cards_dashboard') }}">📊 Report Cards Dashboard</a>
-        <a href="{{ url_for('timetable') }}">📅 Timetable</a>
-        <a href="{{ url_for('performance') }}">📈 Learner Performance</a>
-        <a href="{{ url_for('settings') }}">⚙️ System Settings</a>
-        <a href="{{ url_for('logout') }}" style="color: #FF9F43; font-weight: bold; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">🚪 Logout</a>
-    </div>
-
-    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
-
-    <!-- Top Header Bar -->
-    <div style="background-color: #1B365D; padding: 12px 25px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.15);">
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <button class="menu-toggle-btn" onclick="toggleSidebar()">&#9776; Menu</button>
-            <img src="{{ url_for('static', filename='photos/badge.jpg') }}" style="height: 38px; border-radius: 4px;">
-        </div>
-        <div style="color: white; font-weight: bold; font-size: 18px; letter-spacing: 1px;">KIHANI PRIMARY SCHOOL</div>
-        <div style="font-size: 13px; font-weight: bold; background: rgba(255,255,255,0.15); color: white; padding: 6px 12px; border-radius: 4px;">
-            {{ settings['current_term'] }} - {{ settings['current_year'] }}
-        </div>
-    </div>
-
-    <div class="main-container">
-        <a href="{{ url_for('admin_dashboard') }}" class="back-btn">⬅️ Return to School Cockpit</a>
-
-        <!-- Filter Selector -->
-        <form method="GET" class="exam-picker-card">
-            <span style="font-weight: bold; color: #1B365D; font-size: 15px;">📋 Filter Assessment Set:</span>
-            <select name="exam_type" id="exam_type" onchange="this.form.submit()">
-                <option value="BOT" {% if selected_exam == 'BOT' %}selected{% endif %}>Beginning of Term (BOT)</option>
-                <option value="MOT" {% if selected_exam == 'MOT' %}selected{% endif %}>Mid-Term Exams (MOT)</option>
-                <option value="EOT" {% if selected_exam == 'EOT' %}selected{% endif %}>End of Term (EOT)</option>
-            </select>
-        </form>
-
-        <div class="header-title">
-            <h1>Academic Performance Dashboard</h1>
-            <p>Overall trends, top achievements, and class breakdown for <strong>{{ selected_exam }}</strong>.</p>
-        </div>
-
-        <!-- 📈 Line Chart for Performance Trends across Terms -->
-        <div class="chart-card">
-            <h3 style="color: #1B365D; margin-top: 0;">📉 Term Performance Progression Trends</h3>
-            <canvas id="performanceTrendChart" height="90"></canvas>
-        </div>
-
-        {% if ranked_classes %}
-        <div class="cards-grid">
-            {% for item in ranked_classes %}
-            <div class="rank-card" style="border-left-color: {{ item['color_theme'] }};">
-                <div class="card-header">
-                    <div>
-                        <h2 class="class-badge">{{ item['class_name'] }}</h2>
-                        <span class="performance-badge" style="background-color: {{ item['color_theme'] }};">{{ item['badge_text'] }}</span>
-                    </div>
-                    <span class="rank-badge">Rank #{{ item['rank'] }}</span>
-                </div>
-                
-                <div class="card-body">
-                    <div class="stat-line">
-                        <div>
-                            <span class="average-label">Class Average</span>
-                            <h3 class="average-big" style="color: {{ item['color_theme'] }};">{{ item['class_average'] }}%</h3>
-                        </div>
-                        <div style="text-align: right;">
-                            <span class="average-label" style="display:block;">Assessed</span>
-                            <span style="font-size: 18px; font-weight: bold; color: #2c3e50;">{{ item['students_assessed'] }} Pupils</span>
-                        </div>
-                    </div>
-
-                    <!-- Division Matrix -->
-                    <div style="font-size: 11px; font-weight: bold; color: #57606f; margin-top: 15px; text-transform: uppercase;">
-                        Division Breakdown
-                    </div>
-                    <div class="division-grid">
-                        <div class="div-box" style="border-top: 3px solid #2ed573;"><div class="div-name">DIV I</div><div class="div-count">{{ item['div1'] }}</div></div>
-                        <div class="div-box" style="border-top: 3px solid #1e90ff;"><div class="div-name">DIV II</div><div class="div-count">{{ item['div2'] }}</div></div>
-                        <div class="div-box" style="border-top: 3px solid #ffa502;"><div class="div-name">DIV III</div><div class="div-count">{{ item['div3'] }}</div></div>
-                        <div class="div-box" style="border-top: 3px solid #ff4757;"><div class="div-name">DIV IV</div><div class="div-count">{{ item['div4'] }}</div></div>
-                        <div class="div-box" style="border-top: 3px solid #2f3542;"><div class="div-name">DIV U</div><div class="div-count">{{ item['div_u'] }}</div></div>
-                        <div class="div-box" style="border-top: 3px solid #d63031;"><div class="div-name">DIV X</div><div class="div-count">{{ item['div_x'] }}</div></div>
-                    </div>
-
-                    <!-- 🌟 Top 2 Learners -->
-                    <div class="performers-section">
-                        <div style="font-size: 11px; font-weight: bold; color: #1B365D; text-transform: uppercase;">
-                            🏆 Top 2 Learners
-                        </div>
-                        {% for l in item['top_learners'] %}
-                        <div class="performer-box">
-                            <span><strong>#{{ loop.index }} {{ l['name'] }}</strong></span>
-                            <span style="color: #27ae60; font-weight: bold;">{{ l['avg_score'] }}%</span>
-                        </div>
-                        {% else %}
-                        <div style="font-size: 11px; color: #999; margin-top: 5px;">No learners evaluated yet.</div>
-                        {% endfor %}
-                    </div>
-
-                    <!-- 👨‍🏫 Top 2 Subject Performers / Teachers -->
-                    <div class="performers-section">
-                        <div style="font-size: 11px; font-weight: bold; color: #1B365D; text-transform: uppercase;">
-                            🥇 Top Subject Teachers
-                        </div>
-                        {% for t in item['top_teachers'] %}
-                        <div class="performer-box">
-                            <span><strong>{{ t['subject'] }}</strong> ({{ t['teacher'] }})</span>
-                            <span style="color: #2980b9; font-weight: bold;">{{ t['avg'] }}%</span>
-                        </div>
-                        {% else %}
-                        <div style="font-size: 11px; color: #999; margin-top: 5px;">No teacher rankings available.</div>
-                        {% endfor %}
-                    </div>
-
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="empty-state">
-            <span style="font-size: 48px;">📊</span>
-            <h2 style="color: #1B365D; margin-top: 15px;">No Marks Registered for {{ selected_exam }}</h2>
-        </div>
-        {% endif %}
-    </div>
-
-    <script>
-        function toggleSidebar() {
-            document.getElementById("sidebar").classList.toggle("active");
-            document.getElementById("sidebar-overlay").classList.toggle("active");
-        }
-
-        // Render Performance Progression Chart
-        const chartData = {{ chart_data | tojson }};
-        const ctx = document.getElementById('performanceTrendChart').getContext('2d');
-        new Chart(ctx, {
-            type: 'line',
-            data: chartData,
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: { position: 'top' }
-                },
-                scales: {
-                    y: { beginAtZero: true, max: 100, title: { display: true, text: 'Average Score (%)' } }
-                }
-            }
-        });
-    </script>
+<div class="sidebar" id="sidebar"><a href="#" onclick="toggleMenu();return false" style="text-align:right;font-size:24px">&times;</a><h3>Kihani School Menu</h3>
+<a href="{{ url_for('home') }}">🏠 Home</a><a href="{{ url_for('enrollment') }}">📥 Enrollment</a><a href="{{ url_for('mass_enrollment') }}">📦 Mass Enrollment</a><a href="{{ url_for('students') }}">👥 All Students</a><a href="{{ url_for('manage_teachers') }}">👨‍🏫 Manage Teachers</a><a href="{{ url_for('manage_allocations') }}">📋 Manage Allocations</a><a href="{{ url_for('manage_marks') }}">📝 Enter Student Marks</a><a href="{{ url_for('mass_upload_marks') }}">📤 Mass Upload Marks</a><a href="{{ url_for('report_cards_dashboard') }}">📊 Report Cards</a><a href="{{ url_for('timetable') }}">📅 Timetable</a><a href="{{ url_for('performance') }}">📈 Learner Performance</a><a href="{{ url_for('settings') }}">⚙️ Settings</a><a href="{{ url_for('logout') }}">🚪 Logout</a></div>
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+<header class="topbar"><div class="brand"><button class="btn" onclick="toggleMenu()">☰ Menu</button><img src="{{ url_for('static', filename='photos/badge.jpg') }}" alt="School badge"><span>KIHANI PRIMARY SCHOOL</span></div><div class="top-actions"><a href="{{ url_for('admin_dashboard') }}">School Cockpit</a><button onclick="window.print()">Print / Save PDF</button></div></header>
+<main class="wrap">
+<a class="back" href="{{ url_for('admin_dashboard') }}">← Return to School Cockpit</a>
+<div class="report-head"><h2>KIHANI PRIMARY SCHOOL</h2><h1>WHOLE-SCHOOL ACADEMIC PERFORMANCE REPORT</h1><p>{{ selected_term }} · {{ selected_year }} · {% if mode == 'single' %}{{ selected_exam }} ASSESSMENT{% elif compare_all %}FULL TERM COMPARISON{% else %}{{ compare_from }} TO {{ compare_to }} COMPARISON{% endif %}</p><p>Prepared for the Director of Studies Academic Meeting</p></div>
+<div class="heading"><div><h1>Academic Reports Centre</h1><p>Whole-school performance, class analysis and assessment progress.</p></div><div class="period">{{ selected_term }} · {{ selected_year }}</div></div>
+<div class="panel filters-panel">
+ <div class="mode-tabs"><a class="{% if mode == 'single' %}active{% endif %}" href="{{ url_for('performance_reports',year=selected_year,term=selected_term,mode='single',exam_type=selected_exam) }}">Individual assessment</a><a class="{% if mode == 'compare' %}active{% endif %}" href="{{ url_for('performance_reports',year=selected_year,term=selected_term,mode='compare',compare_from=compare_from,compare_to=compare_to) }}">Compare assessments</a></div>
+ <form method="GET" id="filterForm"><input type="hidden" name="mode" value="{{ mode }}">
+  <div class="filters">
+   <div class="field"><label>ACADEMIC YEAR</label><select name="year">{% for y in available_years %}<option value="{{ y }}" {% if y|string == selected_year|string %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+   <div class="field"><label>TERM</label><select name="term">{% for t in available_terms %}<option value="{{ t }}" {% if t == selected_term %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+   {% if mode == 'single' %}
+   <div class="field"><label>ASSESSMENT</label><select name="exam_type">{% for e in exams %}<option value="{{ e }}" {% if e == selected_exam %}selected{% endif %}>{{ e }}{% if e=='BOT' %} · Beginning{% elif e=='MOT' %} · Mid-term{% else %} · End-term{% endif %}</option>{% endfor %}</select></div>
+   {% else %}
+   <div class="field"><label>COMPARE FROM</label><select name="compare_from">{% for e in exams %}<option value="{{ e }}" {% if e == compare_from %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+   <div class="field"><label>COMPARE TO</label><select name="compare_to">{% for e in exams %}<option value="{{ e }}" {% if e == compare_to %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+   {% endif %}
+   <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply filters</button><button class="btn btn-light" type="button" onclick="window.print()">Print report</button></div>
+  </div>
+  {% if mode == 'compare' %}<label class="checkline"><input type="checkbox" name="compare_all" value="1" {% if compare_all %}checked{% endif %} onchange="document.getElementById('filterForm').submit()"> Compare all stages (BOT vs MOT, MOT vs EOT and BOT vs EOT)</label>{% endif %}
+ </form>
+</div>
+{% if mode == 'single' %}
+{% set data = current_summary %}
+<div class="heading"><div><h1>{{ selected_exam }} Academic Analysis</h1><p>School-wide summary for {{ selected_term }}, {{ selected_year }}.</p></div></div>
+<div class="kpis"><div class="kpi"><span>School average</span><strong>{% if data.school_average is not none %}{{ data.school_average }}%{% else %}—{% endif %}</strong></div><div class="kpi"><span>Learners assessed</span><strong>{{ data.assessed }} / {{ data.enrolled }}</strong></div><div class="kpi"><span>Assessment coverage</span><strong>{{ data.coverage }}%</strong></div><div class="kpi"><span>Classes reporting</span><strong>{{ data.classes|selectattr('average','ne',none)|list|length }} / {{ data.classes|length }}</strong></div></div>
+<div class="grid-two"><section class="panel"><div class="section-title"><h2>Assessment progression by class</h2><small>Class average (%) · {{ selected_exam }}</small></div><div class="chart-box"><div class="chart-list">{% for c in data.classes %}{% if c.average is not none %}<div class="chart-row"><span class="chart-label">{{ c.class_name }}</span><div class="bar-track"><div class="bar-fill navy" style="width:{{ [[c.average,0]|max,100]|min }}%"></div></div><span class="bar-value">{{ c.average }}%</span></div>{% endif %}{% else %}<div class="chart-empty">No class performance data is available for this assessment.</div>{% endfor %}{% if data.classes|selectattr('average','ne',none)|list|length == 0 %}<div class="chart-empty">No class performance data is available for this assessment.</div>{% endif %}</div></div></section><section class="panel"><div class="section-title"><h2>Division distribution</h2><small>{{ selected_exam }}</small></div><div class="chart-box"><div class="chart-list">{% set division_max = [data.divisions.values()|max,1]|max %}{% for d in ['Div 1','Div 2','Div 3','Div 4','Div U','Div X'] %}<div class="chart-row"><span class="chart-label">{{ d }}</span><div class="bar-track"><div class="bar-fill {% if loop.index == 1 %}green{% endif %}" style="width:{{ (data.divisions[d] / division_max * 100) if division_max else 0 }}%"></div></div><span class="bar-value">{{ data.divisions[d] }}</span></div>{% endfor %}</div></div></section></div>
+<section class="panel"><div class="section-title"><h2>Class performance ranking</h2><small>Ranked by average mark</small></div><div class="table-wrap"><table><thead><tr><th>Rank</th><th>Class</th><th class="num">Enrolled</th><th class="num">Assessed</th><th>Coverage</th><th class="num">Average</th><th class="num">Div I</th><th class="num">Div II</th><th class="num">Div III</th><th class="num">Div IV</th><th class="num">Div U</th><th class="num">Div X</th></tr></thead><tbody>{% for c in data.classes %}<tr><td class="rank">{{ c.rank }}</td><td><strong>{{ c.class_name }}</strong></td><td class="num">{{ c.enrolled }}</td><td class="num">{{ c.assessed }}</td><td><div class="coverage"><i style="width:{{ c.coverage }}%"></i></div><small>{{ c.coverage }}%</small></td><td class="num"><strong>{% if c.average is not none %}{{ c.average }}%{% else %}—{% endif %}</strong></td>{% for d in ['Div 1','Div 2','Div 3','Div 4','Div U','Div X'] %}<td class="num">{{ c.divisions[d] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+<div class="grid-two"><section class="panel"><div class="section-title"><h2>Subject performance</h2><small>School-wide averages</small></div><div class="table-wrap"><table><thead><tr><th>Subject</th><th class="num">Average</th><th class="num">Learner records</th></tr></thead><tbody>{% for s in data.subjects %}<tr><td>{{ s.subject }}</td><td class="num"><strong>{{ s.average }}%</strong></td><td class="num">{{ s.count }}</td></tr>{% else %}<tr><td colspan="3">No subject marks found.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><div class="section-title"><h2>Top 10 learners</h2><small>Whole-school ranking</small></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Learner</th><th>Class</th><th class="num">Average</th></tr></thead><tbody>{% for l in data.top_learners %}<tr><td>{{ loop.index }}</td><td>{{ l.name }}</td><td>{{ l.class_name }}</td><td class="num"><strong>{{ l.average }}%</strong></td></tr>{% else %}<tr><td colspan="4">No assessed learners.</td></tr>{% endfor %}</tbody></table></div></section></div>
+<section class="panel"><div class="section-title"><h2>Subject and class details</h2><small>For DOS follow-up</small></div>{% for c in data.classes %}<h3 style="font-size:14px;color:var(--navy);margin:15px 0 7px">{{ c.class_name }} · {% if c.average is not none %}{{ c.average }}%{% else %}No marks{% endif %}</h3><div class="table-wrap"><table><thead><tr><th>Subject</th><th>Subject teacher</th><th class="num">Average</th><th class="num">Records</th></tr></thead><tbody>{% for s in c.subjects %}<tr><td>{{ s.subject }}</td><td>{{ s.teacher }}</td><td class="num">{{ s.average }}%</td><td class="num">{{ s.count }}</td></tr>{% else %}<tr><td colspan="4">No marks available.</td></tr>{% endfor %}</tbody></table></div>{% endfor %}</section>
+{% else %}
+<div class="heading"><div><h1>Comparative Academic Analysis</h1><p>Progress is calculated using learners with valid marks in both assessments.</p></div></div>
+<div class="kpis"><div class="kpi"><span>First assessment</span><strong>{{ compare_from if not compare_all else 'BOT' }}</strong></div><div class="kpi"><span>Second assessment</span><strong>{{ compare_to if not compare_all else 'EOT' }}</strong></div><div class="kpi"><span>Matched learners</span><strong>{{ comparison_rows[0].matched if comparison_rows else 0 }}</strong></div><div class="kpi"><span>Comparison pairs</span><strong>{{ comparison_rows|length }}</strong></div></div>
+<div class="grid-two"><section class="panel"><div class="section-title"><h2>School average trend</h2><small>BOT · MOT · EOT</small></div><div class="chart-box"><div class="chart-list">{% for e in exams %}{% set v = summaries[e].school_average %}{% if v is not none %}<div class="chart-row"><span class="chart-label">{{ e }}</span><div class="bar-track"><div class="bar-fill navy" style="width:{{ [[v,0]|max,100]|min }}%"></div></div><span class="bar-value">{{ v }}%</span></div>{% else %}<div class="chart-row"><span class="chart-label">{{ e }}</span><div class="bar-track"></div><span class="bar-value">—</span></div>{% endif %}{% endfor %}</div></div></section><section class="panel"><div class="section-title"><h2>Assessment comparison summary</h2></div><div class="table-wrap"><table><thead><tr><th>Comparison</th><th class="num">First avg.</th><th class="num">Second avg.</th><th class="num">Change</th><th class="num">Matched</th></tr></thead><tbody>{% for r in comparison_rows %}<tr><td><strong>{{ r.label }}</strong></td><td class="num">{% if r.before is not none %}{{ r.before }}%{% else %}—{% endif %}</td><td class="num">{% if r.after is not none %}{{ r.after }}%{% else %}—{% endif %}</td><td class="num">{% if r.change is not none %}<span class="{{ 'positive' if r.change > 0 else 'negative' if r.change < 0 else 'neutral' }}">{{ '+' if r.change > 0 else '' }}{{ r.change }}%</span>{% else %}—{% endif %}</td><td class="num">{{ r.matched }}</td></tr>{% endfor %}</tbody></table></div></section></div>
+{% if not compare_all %}<section class="panel"><div class="section-title"><h2>Subject-by-subject progress</h2><small>Matched learners only</small></div><div class="table-wrap"><table><thead><tr><th>Subject</th><th class="num">{{ compare_from }} average</th><th class="num">{{ compare_to }} average</th><th class="num">Change</th><th class="num">Matched records</th></tr></thead><tbody>{% for s in comparison_subjects %}<tr><td>{{ s.subject }}</td><td class="num">{{ s.before }}%</td><td class="num">{{ s.after }}%</td><td class="num"><span class="{{ 'positive' if s.change > 0 else 'negative' if s.change < 0 else 'neutral' }}">{{ '+' if s.change > 0 else '' }}{{ s.change }}%</span></td><td class="num">{{ s.matched }}</td></tr>{% else %}<tr><td colspan="5">No subjects have matching marks in both assessments.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+<section class="panel"><div class="section-title"><h2>Class performance across assessments</h2><small>Class average (%)</small></div><div class="table-wrap"><table><thead><tr><th>Class</th>{% for e in exams %}<th class="num">{{ e }}</th>{% endfor %}</tr></thead><tbody>{% for c in summaries.BOT.classes %}<tr><td><strong>{{ c.class_name }}</strong></td>{% for e in exams %}{% set ns = namespace(found=none) %}{% for item in summaries[e].classes %}{% if item.class_name == c.class_name %}{% set ns.found=item.average %}{% endif %}{% endfor %}<td class="num">{% if ns.found is not none %}{{ ns.found }}%{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
+<section class="panel"><div class="section-title"><h2>Academic meeting notes and action points</h2><small>Complete during the DOS meeting</small></div><p class="note">Key strengths identified: ____________________________________________________________________________________</p><p class="note">Areas requiring urgent intervention: ____________________________________________________________________________</p><p class="note">Agreed actions, responsible persons and deadlines: __________________________________________________________________</p></section>
+<div class="footer-sign"><div>Director of Studies signature / date</div><div>Headteacher signature / date</div></div>
+<p class="note no-print">Important: averages are calculated from valid numeric marks. Assessment coverage is shown separately. Comparative changes use only learners with recorded marks in both selected assessments; missing marks are not counted as zero. Division X indicates incomplete required subject records.</p>
+</main>
+<script>
+function toggleMenu(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('open')}
+</script>
 </body>
 </html>
-

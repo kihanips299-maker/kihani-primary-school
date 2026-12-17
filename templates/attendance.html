@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Attendance — School Management System</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --present-bg: #dcfce7;
+      --present-ink: #166534;
+      --absent-bg: #fee2e2;
+      --absent-ink: #991b1b;
+      --late-bg: #fef3c7;
+      --late-ink: #92400e;
+      --excused-bg: #e0f2fe;
+      --excused-ink: #075985;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 0.9rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border: 1px solid #86efac;
+      background: #f0fdf4;
+      color: #166534;
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .filter-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field select,
+    .field input[type="date"],
+    .field input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .bulk-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--ink);
+      position: sticky;
+      top: 0;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .status-Present {
+      background: var(--present-bg);
+      color: var(--present-ink);
+      border-color: #86efac;
+    }
+
+    .status-Absent {
+      background: var(--absent-bg);
+      color: var(--absent-ink);
+      border-color: #fca5a5;
+    }
+
+    .status-Late {
+      background: var(--late-bg);
+      color: var(--late-ink);
+      border-color: #fcd34d;
+    }
+
+    .status-Excused {
+      background: var(--excused-bg);
+      color: var(--excused-ink);
+      border-color: #7dd3fc;
+    }
+
+    .quick-pills {
+      display: inline-flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .pill-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+    }
+
+    .footer-save {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    @media print {
+      .topbar, .filter-form, .bulk-actions, .quick-pills, .footer-save, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #fff;
+      }
+      .card, .table-wrap, .stat-box {
+        border-color: #000;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('home') }}">School Management System</a>
+    <nav class="nav-links">
+      <a href="{{ url_for('home') }}">Dashboard</a>
+      <a href="{{ url_for('students') }}">Learners</a>
+      <a href="{{ url_for('manage_marks') }}">Marks</a>
+      <a href="{{ url_for('report_cards_dashboard') }}">Report Cards</a>
+      <a href="{{ url_for('performance') }}">Performance</a>
+      <a href="{{ url_for('attendance') }}" class="active">Attendance</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Daily Class Attendance</h1>
+        <p class="subtitle">
+          Class: <strong>{{ selected_class }}</strong> &bull; Date: <strong>{{ selected_date }}</strong>
+        </p>
+      </div>
+      <div class="no-print" style="display:flex; gap:8px;">
+        <button type="button" class="btn" onclick="window.print()">Print Roll Sheet</button>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="card">
+      <form method="GET" action="{{ url_for('attendance') }}" class="filter-form">
+        <div class="field">
+          <label for="filter_class">Select Class</label>
+          <select id="filter_class" name="class_name">
+            {% set all_classes = ['Baby', 'Middle', 'Top', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'] %}
+            {% for cls in all_classes %}
+              <option value="{{ cls }}" {% if selected_class == cls %}selected{% endif %}>{{ cls }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter_date">Attendance Date</label>
+          <input id="filter_date" type="date" name="date" value="{{ selected_date }}" />
+        </div>
+
+        <div class="field">
+          <label for="search_learner">Filter by Name / Adm No</label>
+          <input id="search_learner" type="text" placeholder="Type to filter rows..." oninput="filterRows()" />
+        </div>
+
+        <div class="field">
+          <button type="submit" class="btn btn-primary" style="width:100%;">Load Class Roll</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="stats-grid" aria-label="Attendance summary">
+      <div class="stat-box">
+        <div class="stat-label">Total Enrolled</div>
+        <div class="stat-value" id="count-total">{{ learners|length }}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Present</div>
+        <div class="stat-value" id="count-Present" style="color: var(--present-ink);">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Absent</div>
+        <div class="stat-value" id="count-Absent" style="color: var(--absent-ink);">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Late</div>
+        <div class="stat-value" id="count-Late" style="color: var(--late-ink);">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Excused</div>
+        <div class="stat-value" id="count-Excused" style="color: var(--excused-ink);">0</div>
+      </div>
+    </section>
+
+    <form method="POST" action="{{ url_for('attendance') }}">
+      <input type="hidden" name="class_name" value="{{ selected_class }}" />
+      <input type="hidden" name="date" value="{{ selected_date }}" />
+
+      <section class="card">
+        <div class="toolbar">
+          <div class="bulk-actions">
+            <button type="button" class="btn" onclick="setAllStatus('Present')">Mark All Present</button>
+            <button type="button" class="btn" onclick="setAllStatus('Absent')">Mark All Absent</button>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Attendance</button>
+        </div>
+
+        {% if learners %}
+          <div class="table-wrap">
+            <table id="attendance-table">
+              <thead>
+                <tr>
+                  <th style="width: 56px;">#</th>
+                  <th style="width: 140px;">Adm. No.</th>
+                  <th>Learner Name</th>
+                  <th style="width: 150px;">Status</th>
+                  <th class="no-print" style="width: 220px;">Quick Set</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for learner in learners %}
+                  {% set adm = learner['admission_no'] %}
+                  {% set current_status = status_map.get(adm, 'Present') %}
+                  <tr class="learner-row" data-search="{{ (adm ~ ' ' ~ learner['name'])|lower }}">
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ adm }}</strong></td>
+                    <td>{{ learner['name'] }}</td>
+                    <td>
+                      <select
+                        name="status__{{ adm }}"
+                        id="sel_{{ loop.index0 }}"
+                        class="status-select status-{{ current_status }}"
+                        onchange="onStatusChange(this)"
+                      >
+                        <option value="Present" {% if current_status == 'Present' %}selected{% endif %}>Present</option>
+                        <option value="Absent" {% if current_status == 'Absent' %}selected{% endif %}>Absent</option>
+                        <option value="Late" {% if current_status == 'Late' %}selected{% endif %}>Late</option>
+                        <option value="Excused" {% if current_status == 'Excused' %}selected{% endif %}>Excused</option>
+                      </select>
+                    </td>
+                    <td class="no-print">
+                      <div class="quick-pills">
+                        <button type="button" class="pill-btn" onclick="setRowStatus('sel_{{ loop.index0 }}', 'Present')">P</button>
+                        <button type="button" class="pill-btn" onclick="setRowStatus('sel_{{ loop.index0 }}', 'Absent')">A</button>
+                        <button type="button" class="pill-btn" onclick="setRowStatus('sel_{{ loop.index0 }}', 'Late')">L</button>
+                        <button type="button" class="pill-btn" onclick="setRowStatus('sel_{{ loop.index0 }}', 'Excused')">E</button>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="footer-save">
+            <button type="submit" class="btn btn-primary">Save Attendance</button>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            No active learners found in <strong>{{ selected_class }}</strong>.
+          </div>
+        {% endif %}
+      </section>
+    </form>
+  </main>
+
+  <script>
+    const STATUS_LIST = ['Present', 'Absent', 'Late', 'Excused'];
+
+    function styleSelect(selectEl) {
+      STATUS_LIST.forEach(st => selectEl.classList.remove('status-' + st));
+      selectEl.classList.add('status-' + selectEl.value);
+    }
+
+    function updateCounts() {
+      const counts = { Present: 0, Absent: 0, Late: 0, Excused: 0 };
+      document.querySelectorAll('.status-select').forEach(sel => {
+        if (counts[sel.value] !== undefined) {
+          counts[sel.value] += 1;
+        }
+      });
+      STATUS_LIST.forEach(st => {
+        const el = document.getElementById('count-' + st);
+        if (el) el.textContent = counts[st];
+      });
+    }
+
+    function onStatusChange(selectEl) {
+      styleSelect(selectEl);
+      updateCounts();
+    }
+
+    function setRowStatus(selectId, value) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      sel.value = value;
+      styleSelect(sel);
+      updateCounts();
+    }
+
+    function setAllStatus(value) {
+      document.querySelectorAll('.status-select').forEach(sel => {
+        sel.value = value;
+        styleSelect(sel);
+      });
+      updateCounts();
+    }
+
+    function filterRows() {
+      const q = (document.getElementById('search_learner').value || '').trim().toLowerCase();
+      document.querySelectorAll('.learner-row').forEach(row => {
+        const hay = row.getAttribute('data-search') || '';
+        row.style.display = (!q || hay.includes(q)) ? '' : 'none';
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.status-select').forEach(styleSelect);
+      updateCounts();
+    });
+  </script>
+</body>
+</html>

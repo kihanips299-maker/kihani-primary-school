@@ -3,80 +3,332 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}School Management System{% endblock %}</title>
-    <!-- Bootstrap 5 CSS -->
+    <title>{% block title %}Kihani Primary School{% endblock %}</title>
+    <!-- Bootstrap 5 CSS & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
-        body { background-color: #f8f9fa; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .navbar-custom { background-color: #1B365D; }
-        .sidebar { min-height: 100vh; background-color: #1B365D; color: #fff; }
-        .sidebar a { color: #dcdde1; text-decoration: none; padding: 10px 15px; display: block; }
-        .sidebar a:hover, .sidebar a.active { background-color: #2c3e50; color: #fff; border-left: 4px solid #3498db; }
+        :root {
+            --sidebar-bg: #0A2540;
+            --sidebar-hover: #13385E;
+            --sidebar-active: #1D4ED8;
+            --canvas-bg: #F4F7FE;
+            --card-border: #E6ECF5;
+            --text-dark: #1E293B;
+            --text-muted: #64748B;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background-color: var(--canvas-bg);
+            color: var(--text-dark);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* ==================== SIDEBAR ==================== */
+        .app-sidebar {
+            width: 245px;
+            min-height: 100vh;
+            background: var(--sidebar-bg);
+            color: #fff;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1040;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.25s ease;
+        }
+
+        .app-sidebar.collapsed {
+            transform: translateX(-245px);
+        }
+
+        .sidebar-brand {
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-brand img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #fff;
+            padding: 2px;
+        }
+
+        .sidebar-brand-title {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: 0.4px;
+        }
+
+        .sidebar-section-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #94A3B8;
+            padding: 14px 18px 6px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            margin: 0;
+            padding: 0 10px;
+            flex: 1;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 9px 12px;
+            margin-bottom: 2px;
+            border-radius: 8px;
+            color: #CBD5E1;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-nav a:hover {
+            background: var(--sidebar-hover);
+            color: #fff;
+        }
+
+        .sidebar-nav a.active {
+            background: var(--sidebar-active);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .sidebar-footer-card {
+            margin: 12px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-footer-card img {
+            width: 100%;
+            height: 78px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .sidebar-motto {
+            padding: 8px 10px;
+            text-align: center;
+            font-size: 11px;
+            color: #E2E8F0;
+        }
+
+        .sidebar-motto strong {
+            display: block;
+            font-size: 9px;
+            letter-spacing: 1px;
+            color: #94A3B8;
+            text-transform: uppercase;
+        }
+
+        /* ==================== MAIN LAYOUT ==================== */
+        .app-main {
+            margin-left: 245px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.25s ease;
+        }
+
+        .app-main.no-sidebar,
+        .app-main.expanded {
+            margin-left: 0;
+        }
+
+        .app-topbar {
+            background: #fff;
+            height: 60px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-content {
+            padding: 20px 24px;
+            flex: 1;
+        }
+
+        .app-card {
+            background: #fff;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+        }
+
+        .app-footer {
+            padding: 14px 24px;
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        @media (max-width: 991.98px) {
+            .app-sidebar {
+                transform: translateX(-245px);
+            }
+            .app-sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            .app-main {
+                margin-left: 0;
+            }
+        }
+
         @media print {
-            .no-print { display: none !important; }
-            body { background-color: #fff; }
+            .no-print, .app-sidebar, .app-topbar, .app-footer {
+                display: none !important;
+            }
+            .app-main {
+                margin-left: 0 !important;
+            }
+            body {
+                background-color: #fff !important;
+            }
         }
     </style>
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom no-print">
-        <div class="container-fluid">
-            <a class="navbar-brand fw-bold" href="{{ url_for('home') }}"><i class="bi bi-mortarboard-fill me-2"></i>Kihani Primary School</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    {% if session.get('admin') %}
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('settings') }}"><i class="bi bi-gear"></i> Settings</a></li>
-                    <li class="nav-item"><a class="nav-link text-warning" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
-                    {% endif %}
-                </ul>
+    {% if session.get('admin') %}
+    <aside id="appSidebar" class="app-sidebar no-print">
+        <div class="sidebar-brand">
+            <img src="{{ url_for('static', filename='photos/badge.jpg') }}" alt="Kihani Badge">
+            <div class="sidebar-brand-title">
+                KIHANI<br>PRIMARY SCHOOL
             </div>
         </div>
-    </nav>
 
-    <div class="container-fluid">
-        <div class="row">
-            {% if session.get('admin') %}
-            <!-- Sidebar Navigation -->
-            <div class="col-md-2 p-0 sidebar no-print">
-                <div class="py-3">
-                    <a href="{{ url_for('home') }}"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
-                    <a href="{{ url_for('students') }}"><i class="bi bi-people me-2"></i> Students</a>
-                    <a href="{{ url_for('enrollment') }}"><i class="bi bi-person-plus me-2"></i> New Enrollment</a>
-                    <a href="{{ url_for('manage_marks') }}"><i class="bi bi-pencil-square me-2"></i> Enter Marks</a>
-                    <a href="{{ url_for('report_cards_dashboard') }}"><i class="bi bi-file-earmark-text me-2"></i> Report Cards</a>
-                    <a href="{{ url_for('performance') }}"><i class="bi bi-bar-chart-line me-2"></i> Performance</a>
-                    <a href="{{ url_for('manage_teachers') }}"><i class="bi bi-person-badge me-2"></i> Teachers</a>
-                    <a href="{{ url_for('manage_allocations') }}"><i class="bi bi-diagram-3 me-2"></i> Allocations</a>
-                </div>
-            </div>
-            <div class="col-md-10 p-4">
-            {% else %}
-            <div class="col-12 p-4">
-            {% endif %}
+        <div class="sidebar-section-label">Main Menu</div>
+        <ul class="sidebar-nav">
+            <li><a href="{{ url_for('home') }}" class="{% if request.endpoint == 'home' %}active{% endif %}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('students') }}" class="{% if request.endpoint in ['students', 'edit_student', 'student_profile', 'student_history'] %}active{% endif %}"><i class="bi bi-people"></i> Learners</a></li>
+            <li><a href="{{ url_for('enrollment') }}" class="{% if request.endpoint == 'enrollment' %}active{% endif %}"><i class="bi bi-person-plus"></i> New Enrollment</a></li>
+            <li><a href="{{ url_for('mass_enrollment') }}" class="{% if request.endpoint == 'mass_enrollment' %}active{% endif %}"><i class="bi bi-file-earmark-spreadsheet"></i> Mass Enrollment</a></li>
+            <li><a href="{{ url_for('manage_marks') }}" class="{% if request.endpoint == 'manage_marks' %}active{% endif %}"><i class="bi bi-pencil-square"></i> Marks Entry</a></li>
+            <li><a href="{{ url_for('mass_upload_marks') }}" class="{% if request.endpoint == 'mass_upload_marks' %}active{% endif %}"><i class="bi bi-upload"></i> Mass Upload Marks</a></li>
+            <li><a href="{{ url_for('report_cards_dashboard') }}" class="{% if request.endpoint == 'report_cards_dashboard' %}active{% endif %}"><i class="bi bi-file-earmark-text"></i> Report Cards</a></li>
+            <li><a href="{{ url_for('performance') }}" class="{% if request.endpoint in ['performance', 'performance_reports'] %}active{% endif %}"><i class="bi bi-bar-chart-line"></i> Performance</a></li>
+            <li><a href="{{ url_for('timetable') }}" class="{% if request.endpoint == 'timetable' %}active{% endif %}"><i class="bi bi-calendar3"></i> Timetable</a></li>
+            <li><a href="{{ url_for('manage_teachers') }}" class="{% if request.endpoint == 'manage_teachers' %}active{% endif %}"><i class="bi bi-person-badge"></i> Teachers</a></li>
+            <li><a href="{{ url_for('manage_allocations') }}" class="{% if request.endpoint == 'manage_allocations' %}active{% endif %}"><i class="bi bi-diagram-3"></i> Allocations</a></li>
+            <li><a href="{{ url_for('settings') }}" class="{% if request.endpoint == 'settings' %}active{% endif %}"><i class="bi bi-gear"></i> Settings</a></li>
+            <li><a href="{{ url_for('logout') }}" class="text-warning"><i class="bi bi-box-arrow-right"></i> Logout</a></li>
+        </ul>
 
-                <!-- Flash Messages -->
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                  {% if messages %}
-                    {% for category, message in messages %}
-                      <div class="alert alert-{{ category }} alert-dismissible fade show no-print" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                      </div>
-                    {% endfor %}
-                  {% endif %}
-                {% endwith %}
-
-                {% block content %}{% endblock %}
+        <div class="sidebar-footer-card">
+            <img src="{{ url_for('static', filename='photos/compound (2).jpg') }}" alt="Kihani Compound">
+            <div class="sidebar-motto">
+                <strong>Motto</strong>
+                "Education is wealth"
             </div>
         </div>
+    </aside>
+    {% endif %}
+
+    <div id="appMain" class="app-main {% if not session.get('admin') %}no-sidebar{% endif %}">
+        <header class="app-topbar no-print">
+            <div class="topbar-left">
+                {% if session.get('admin') %}
+                <button class="btn btn-light btn-sm border" onclick="toggleAppSidebar()" aria-label="Toggle Menu">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                {% endif %}
+                <span class="fw-bold text-dark">{% block page_title %}Kihani Primary School{% endblock %}</span>
+            </div>
+
+            <div class="topbar-right">
+                {% if session.get('admin') %}
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-shield-lock me-1"></i>Admin Panel
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn btn-light btn-sm border text-danger">
+                    <i class="bi bi-box-arrow-right"></i>
+                </a>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-sm">Login</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <main class="app-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }} alert-dismissible fade show no-print" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer no-print">
+            <span>Kihani Primary School • Kitembeya Village, Ibanda, Uganda</span>
+            <span>0741659188 / 0775786494 • kihanips299@gmail.com</span>
+        </footer>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleAppSidebar() {
+            const sidebar = document.getElementById('appSidebar');
+            const main = document.getElementById('appMain');
+            if (!sidebar || !main) return;
+            if (window.innerWidth < 992) {
+                sidebar.classList.toggle('mobile-open');
+            } else {
+                sidebar.classList.toggle('collapsed');
+                main.classList.toggle('expanded');
+            }
+        }
+    </script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

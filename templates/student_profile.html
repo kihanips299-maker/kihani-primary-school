@@ -5,144 +5,301 @@
     <title>{{ student.name }} - Profile</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
-        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 0; min-height: 100vh; color: #2f3542; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2f7; margin: 0; padding: 0; color: #2f3542; }
         
-        .main-container { padding: 20px 10px; }
-        
-        .profile-container { max-width: 800px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        .back-link { margin-bottom: 20px; display: inline-block; color: #3498db; text-decoration: none; font-weight: bold; }
-        
-        /* Profile Header Section */
-        .profile-header { display: flex; gap: 25px; align-items: center; border-bottom: 2px solid #eef2f7; padding-bottom: 20px; margin-bottom: 25px; }
-        .profile-avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid #1B365D; background: #ddd; }
-        .profile-info h1 { margin: 0 0 10px 0; color: #1B365D; font-size: 28px; }
-        .profile-meta { font-size: 16px; color: #555; margin: 4px 0; }
-        
-        /* Exam Selector Form */
-        .exam-picker { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 25px; display: flex; gap: 15px; align-items: center; }
-        .exam-picker select { padding: 8px 12px; font-size: 15px; border-radius: 5px; border: 1px solid #ccc; }
-        .btn-view { background: #1B365D; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
-        .btn-view:hover { background: #142846; }
-
-        /* Report Metrics Summary Boxes */
-        .summary-row { display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; }
-        .summary-card { flex: 1; min-width: 140px; background: #eef2f7; padding: 15px; border-radius: 8px; text-align: center; }
-        .summary-card h4 { margin: 0 0 5px 0; color: #7f8c8d; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
-        .summary-card p { margin: 0; font-size: 22px; font-weight: bold; color: #1B365D; }
-
-        /* Performance Table */
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 12px; border: 1px solid #eef2f7; text-align: center; }
-        th { background: #1B365D; color: white; }
-        .remark-text { text-align: left; font-style: italic; color: #555; }
-        
-        .badge { padding: 5px 10px; border-radius: 4px; font-weight: bold; color: white; }
-        .badge-d { background: #27ae60; } .badge-p { background: #f39c12; } .badge-f { background: #c0392b; }
-
-        /* ==================== SIDEBAR & TOP BAR STYLES ==================== */
+        /* Compact Top Navigation Bar */
+        .top-bar {
+            background-color: #1B365D;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
         .menu-toggle-btn {
-            font-size: 15px;
+            font-size: 13px;
             background-color: #FF9F43;
             color: #1B365D;
             border: none;
-            padding: 8px 16px;
-            border-radius: 5px;
+            padding: 6px 12px;
+            border-radius: 4px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             font-weight: bold;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-            transition: opacity 0.2s;
+        }
+        .menu-toggle-btn:hover { opacity: 0.9; }
+
+        /* Wide Single-Viewport Dashboard Wrapper */
+        .main-container {
+            max-width: 1260px;
+            margin: 12px auto;
+            padding: 0 15px;
         }
 
-        .menu-toggle-btn:hover {
-            opacity: 0.9;
+        /* Top Action / Breadcrumb Row */
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .back-link {
+            color: #1B365D;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 13px;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+        .back-link:hover { background: #dfe6e9; }
+        .btn-print {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+        }
+        .btn-print:hover { background: #219150; }
+
+        /* Two-Column Split Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            gap: 16px;
+            align-items: stretch;
         }
 
+        /* Left Column: Student Identity & Filter Controls */
+        .left-card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .student-identity {
+            text-align: center;
+            border-bottom: 1px solid #eef2f7;
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+        }
+        .profile-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #1B365D;
+            background: #ddd;
+            margin: 0 auto 10px auto;
+            display: block;
+        }
+        .student-identity h1 {
+            margin: 0 0 8px 0;
+            color: #1B365D;
+            font-size: 19px;
+            line-height: 1.25;
+        }
+        .meta-badges {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            text-align: left;
+            background: #f8f9fa;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #2f3542;
+        }
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+        }
+        .meta-label { color: #7f8c8d; font-weight: 600; }
+        .meta-val { font-weight: bold; color: #1B365D; }
+
+        /* Compact Exam Selector Form inside Left Card */
+        .exam-picker {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .exam-picker-title {
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #7f8c8d;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+        .picker-row {
+            display: flex;
+            gap: 8px;
+        }
+        .exam-picker select, .exam-picker input {
+            padding: 7px 10px;
+            font-size: 13px;
+            border-radius: 5px;
+            border: 1px solid #cbd5e1;
+            width: 100%;
+            background: #fff;
+            color: #1B365D;
+            font-weight: 600;
+        }
+        .btn-view {
+            background: #1B365D;
+            color: white;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+            width: 100%;
+            margin-top: 2px;
+        }
+        .btn-view:hover { background: #142846; }
+
+        /* Right Column: Metrics & Subject Table */
+        .right-card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px 20px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+            display: flex;
+            flex-direction: column;
+        }
+        .right-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #eef2f7;
+            padding-bottom: 8px;
+        }
+        .right-header h2 {
+            margin: 0;
+            font-size: 17px;
+            color: #1B365D;
+        }
+        .term-pill {
+            background: #e1f0ff;
+            color: #1B365D;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* Compact Summary KPI Strip */
+        .summary-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .summary-card {
+            background: #f4f7fb;
+            border-left: 4px solid #1B365D;
+            padding: 10px 14px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .summary-card.div-card { border-left-color: #27ae60; }
+        .summary-card h4 {
+            margin: 0 0 3px 0;
+            color: #64748b;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+        .summary-card p {
+            margin: 0;
+            font-size: 20px;
+            font-weight: bold;
+            color: #1B365D;
+        }
+        .summary-card.div-card p { color: #27ae60; }
+
+        /* Compact Performance Table */
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 9px 10px; border: 1px solid #e2e8f0; text-align: center; font-size: 13.5px; }
+        th { background: #1B365D; color: white; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+        tr:nth-child(even) { background: #fafbfc; }
+        .remark-text { text-align: left; font-style: italic; color: #475569; font-size: 13px; }
+        
+        .badge { padding: 3px 9px; border-radius: 4px; font-weight: bold; color: white; font-size: 12px; display: inline-block; min-width: 32px; }
+        .badge-d { background: #27ae60; } .badge-p { background: #f39c12; } .badge-f { background: #c0392b; }
+
+        /* Compact Single-Line Footer */
+        .compact-footer {
+            max-width: 1260px;
+            margin: 12px auto 10px auto;
+            padding: 0 15px;
+        }
+        .footer-bar {
+            background: #1B365D;
+            color: #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .footer-bar strong { color: #FF9F43; }
+
+        /* ==================== SIDEBAR DRAWER ==================== */
         .sidebar {
             height: 100%;
-            width: 270px;
+            width: 260px;
             position: fixed;
             top: 0;
-            left: -270px;
+            left: -260px;
             background-color: #1B365D;
             overflow-y: auto;
             transition: left 0.3s ease;
             padding-top: 20px;
             z-index: 10000;
             box-shadow: 2px 0 12px rgba(0, 0, 0, 0.4);
-            text-align: left;
         }
+        .sidebar.active { left: 0; }
+        .sidebar-title { color: #87CEEB; padding: 0 20px; font-size: 17px; margin-bottom: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 10px; }
+        .sidebar a { padding: 10px 20px; text-decoration: none; font-size: 13.5px; color: #ffffff; display: block; }
+        .sidebar a:hover { background-color: #87CEEB; color: #1B365D; font-weight: bold; }
+        .sidebar .close-btn { position: absolute; top: 10px; right: 15px; font-size: 26px; color: #87CEEB; cursor: pointer; padding: 0; }
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.5); z-index: 9999; }
+        .sidebar-overlay.active { display: block; }
 
-        .sidebar.active {
-            left: 0;
+        @media (max-width: 860px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
         }
-
-        .sidebar-title {
-            color: #87CEEB;
-            padding: 0 20px;
-            font-size: 18px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 10px;
-        }
-
-        .sidebar a {
-            padding: 12px 20px;
-            text-decoration: none;
-            font-size: 14px;
-            color: #ffffff;
-            display: block;
-            transition: background 0.2s;
-        }
-
-        .sidebar a:hover {
-            background-color: #87CEEB;
-            color: #1B365D;
-            font-weight: bold;
-        }
-
-        .sidebar .close-btn {
-            position: absolute;
-            top: 10px;
-            right: 15px;
-            font-size: 28px;
-            color: #87CEEB;
-            cursor: pointer;
-            padding: 0;
-        }
-
-        .sidebar-overlay {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 9999;
-        }
-
-        .sidebar-overlay.active {
-            display: block;
-        }
-
-        /* Web Print Engine Controls */
         @media print {
             .no-print { display: none !important; }
             body { background: white; }
-            .profile-container { box-shadow: none; border: 1px solid #ccc; }
+            .left-card, .right-card { box-shadow: none; border: 1px solid #ccc; }
         }
     </style>
 </head>
 <body>
 
-    <!-- 1. Sliding Sidebar Drawer -->
+    <!-- Sliding Sidebar Drawer -->
     <div id="sidebar" class="sidebar no-print">
         <a href="javascript:void(0)" class="close-btn" onclick="toggleSidebar()">&times;</a>
         <h3 class="sidebar-title">Kihani School Menu</h3>
-        
         <a href="{{ url_for('home') }}">🏠 Home</a>
         <a href="{{ url_for('enrollment') }}">📥 Enrollment</a>
         <a href="{{ url_for('mass_enrollment') }}">📦 Mass Enrollment</a>
@@ -155,136 +312,139 @@
         <a href="{{ url_for('timetable') }}">📅 Timetable</a>
         <a href="{{ url_for('performance') }}">📈 Learner Performance</a>
         <a href="{{ url_for('settings') }}">⚙️ System Settings</a>
-        <a href="{{ url_for('logout') }}" style="color: #FF9F43; font-weight: bold; margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">🚪 Logout</a>
+        <a href="{{ url_for('logout') }}" style="color: #FF9F43; font-weight: bold; margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);">🚪 Logout</a>
     </div>
-
-    <!-- 2. Dark Backdrop Overlay -->
     <div id="sidebar-overlay" class="sidebar-overlay no-print" onclick="toggleSidebar()"></div>
 
-    <!-- 3. Top Header Bar -->
-    <div class="no-print" style="background-color: #1B365D; padding: 12px 25px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.15); margin-bottom: 20px;">
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <button class="menu-toggle-btn" onclick="toggleSidebar()">
-                &#9776; Menu
-            </button>
-            <img src="{{ url_for('static', filename='badge.png') }}" style="height: 38px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);">
+    <!-- Compact Top Header Bar -->
+    <div class="top-bar no-print">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <button class="menu-toggle-btn" onclick="toggleSidebar()">&#9776; Menu</button>
+            <img src="{{ url_for('static', filename='badge.png') }}" style="height: 30px; border-radius: 4px;">
         </div>
-        <div style="color: white; font-weight: bold; font-size: 18px; letter-spacing: 1px; text-shadow: 1px 1px 2px rgba(0,0,0,0.6);">
+        <div style="color: white; font-weight: bold; font-size: 15px; letter-spacing: 1px;">
             KIHANI PRIMARY SCHOOL
         </div>
     </div>
 
     <div class="main-container">
-        <div class="profile-container">
-            <a href="{{ url_for('students') }}" class="back-link no-print">← Back to Registered Students</a>
+        <!-- Navigation & Quick Print Bar -->
+        <div class="action-bar no-print">
+            <a href="{{ url_for('students') }}" class="back-link">← Back to Registered Students</a>
+            <button onclick="window.print()" class="btn-print">🖨️ Print Profile Summary</button>
+        </div>
 
-            <div class="profile-header">
-                {% if student.photo %}
-                    <img src="{{ url_for('static', filename='photos/' + student.photo) }}" class="profile-avatar" alt="Student Photo">
-                {% else %}
-                    <div class="profile-avatar" style="display: flex; align-items: center; justify-content: center; font-size: 40px; color: #999;">👤</div>
-                {% endif %}
-                <div class="profile-info">
-                    <h1>{{ student.name }}</h1>
-                    <div class="profile-meta"><strong>Admission Number:</strong> {{ student.admission_no }}</div>
-                    <div class="profile-meta"><strong>Current Class:</strong> {{ student.class_name }}</div>
-                    <div class="profile-meta"><strong>Gender:</strong> {{ student.gender }}</div>
-                </div>
-            </div>
-
-            <form method="GET" class="exam-picker no-print">
-                <label style="font-weight: bold; color: #1B365D;">View Performance Term Report Set:</label>
-                <select name="exam_type">
-                    <option value="BOT" {% if selected_exam == 'BOT' %}selected{% endif %}>Beginning of Term (BOT)</option>
-                    <option value="MOT" {% if selected_exam == 'MOT' or selected_exam == 'MTC' %}selected{% endif %}>Mid-Term Exams (MOT)</option>
-                    <option value="EOT" {% if selected_exam == 'EOT' %}selected{% endif %}>End of Term (EOT)</option>
-                </select>
-                <button type="submit" class="btn-view">Switch View</button>
-            </form>
-
-            <h3 style="color: #1B365D; margin-bottom: 15px;">Assessment Analytics — {{ selected_exam }}</h3>
-
-            <!-- Summary Cards Section -->
-            <div class="summary-row">
-                <div class="summary-card">
-                    <h4>Total Marks</h4>
-                    <p>{{ total_marks }}</p>
-                </div>
-                {% if not is_lower_primary %}
-                <div class="summary-card">
-                    <h4>Aggregates</h4>
-                    <p>{{ total_aggregates }}</p>
-                </div>
-                <div class="summary-card">
-                    <h4>Division Awarded</h4>
-                    <p style="color: #27ae60;">{{ division }}</p>
-                </div>
-                {% endif %}
-            </div>
-
-            <!-- Subject Performance Table -->
-            <table>
-                <thead>
-                    <tr>
-                        <th style="text-align: left;">Subject Name</th>
-                        <th>Raw Score (%)</th>
-                        {% if not is_lower_primary %}
-                            <th>Agg Value</th>
-                        {% endif %}
-                        <th>Grade</th>
-                        <th style="text-align: left;">Subject Remarks</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in report_cards %}
-                    <tr>
-                        <td style="text-align: left; font-weight: bold; color: #1B365D;">{{ row.subject }}</td>
-                        <td style="font-weight: bold;">{{ row.score }}</td>
-                        {% if not is_lower_primary %}
-                            <td style="color: #2980b9; font-weight: bold;">{{ row.agg }}</td>
-                        {% endif %}
-                        <td><span class="badge {% if row.grade in ['D1','D2','A','B'] %}badge-d{% elif row.grade in ['F9','E'] %}badge-f{% else %}badge-p{% endif %}">{{ row.grade }}</span></td>
-                        <td class="remark-text">{{ row.comment }}</td>
-                    </tr>
+        <!-- Two-Column Fit-To-Screen Dashboard -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Column: Student Info + Term/Exam Switcher -->
+            <div class="left-card">
+                <div class="student-identity">
+                    {% if student.photo %}
+                        <img src="{{ url_for('static', filename='photos/' + student.photo) }}" class="profile-avatar" alt="Student Photo">
                     {% else %}
-                    <tr>
-                        <td colspan="{% if is_lower_primary %}4{% else %}5{% endif %}" style="padding: 20px; color: #7f8c8d;">
-                            No academic performance scores uploaded for {{ selected_exam }} yet.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                        <div class="profile-avatar" style="display: flex; align-items: center; justify-content: center; font-size: 36px; color: #999;">👤</div>
+                    {% endif %}
+                    <h1>{{ student.name }}</h1>
+                    <div class="meta-badges">
+                        <div class="meta-row"><span class="meta-label">Admission No:</span> <span class="meta-val">{{ student.admission_no }}</span></div>
+                        <div class="meta-row"><span class="meta-label">Current Class:</span> <span class="meta-val">{{ student.class_name }}</span></div>
+                        <div class="meta-row"><span class="meta-label">Gender:</span> <span class="meta-val">{{ student.gender }}</span></div>
+                    </div>
+                </div>
+
+                <form method="GET" class="exam-picker no-print">
+                    <div class="exam-picker-title">Switch Performance View</div>
+                    <div class="picker-row">
+                        <select name="term">
+                            <option value="Term 1" {% if selected_term == 'Term 1' %}selected{% endif %}>Term 1</option>
+                            <option value="Term 2" {% if selected_term == 'Term 2' %}selected{% endif %}>Term 2</option>
+                            <option value="Term 3" {% if selected_term == 'Term 3' %}selected{% endif %}>Term 3</option>
+                        </select>
+                        <input type="number" name="year" value="{{ selected_year }}" style="max-width: 90px;">
+                    </div>
+                    <select name="exam_type">
+                        <option value="BOT" {% if selected_exam == 'BOT' %}selected{% endif %}>Beginning of Term (BOT)</option>
+                        <option value="MOT" {% if selected_exam == 'MOT' or selected_exam == 'MTC' %}selected{% endif %}>Mid-Term Exams (MOT)</option>
+                        <option value="EOT" {% if selected_exam == 'EOT' %}selected{% endif %}>End of Term (EOT)</option>
+                    </select>
+                    <button type="submit" class="btn-view">Load Results</button>
+                </form>
+            </div>
+
+            <!-- Right Column: KPIs + Subject Breakdown Table -->
+            <div class="right-card">
+                <div class="right-header">
+                    <h2>Assessment Analytics — {{ selected_exam }}</h2>
+                    <span class="term-pill">{{ selected_term }} • {{ selected_year }}</span>
+                </div>
+
+                <div class="summary-row">
+                    <div class="summary-card">
+                        <h4>Total Marks</h4>
+                        <p>{{ total_marks }}</p>
+                    </div>
+                    {% if not is_lower_primary %}
+                    <div class="summary-card">
+                        <h4>Aggregates</h4>
+                        <p>{{ total_aggregates }}</p>
+                    </div>
+                    <div class="summary-card div-card">
+                        <h4>Division Awarded</h4>
+                        <p>{{ division }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Subject Name</th>
+                            <th>Score (%)</th>
+                            {% if not is_lower_primary %}
+                                <th>Agg</th>
+                            {% endif %}
+                            <th>Grade</th>
+                            <th style="text-align: left;">Subject Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report_cards %}
+                        <tr>
+                            <td style="text-align: left; font-weight: bold; color: #1B365D;">{{ row.subject }}</td>
+                            <td style="font-weight: bold;">{{ row.score }}</td>
+                            {% if not is_lower_primary %}
+                                <td style="color: #2980b9; font-weight: bold;">{{ row.agg }}</td>
+                            {% endif %}
+                            <td><span class="badge {% if row.grade in ['D1','D2','A','B'] %}badge-d{% elif row.grade in ['F9','E'] %}badge-f{% else %}badge-p{% endif %}">{{ row.grade }}</span></td>
+                            <td class="remark-text">{{ row.comment }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="{% if is_lower_primary %}4{% else %}5{% endif %}" style="padding: 25px; color: #7f8c8d;">
+                                No academic performance scores uploaded for {{ selected_exam }} ({{ selected_term }} {{ selected_year }}) yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
         </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="no-print" style="margin-top: 50px; text-align: center; font-family: Arial, sans-serif; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 900px; margin-left: auto; margin-right: auto; margin-bottom: 30px;">
-        <div style="background: #87CEEB; padding: 25px 15px; border-bottom: 5px solid #1B365D;">
-            <strong style="color: #1B365D; font-size: 20px; letter-spacing: 1px; text-shadow: 1px 1px 0px rgba(255,255,255,0.6);">
-                KIHANI PRIMARY SCHOOL
-            </strong><br>
-            <span style="color: #1B365D; font-weight: bold; font-size: 14px; display: inline-block; margin-top: 5px;">
-                📍 Kitembeya Village, Kikyenkye Sub-County &nbsp;|&nbsp; 📬 P.O. Box 229, Ibanda, Uganda
-            </span>
-        </div>
-
-        <div style="background: #FF9F43; padding: 15px; color: white; font-weight: bold; font-size: 14px; letter-spacing: 0.5px;">
-            📞 <span style="color: #1B365D;">0741659188 / 0775786494</span> &nbsp;&nbsp;•&nbsp;&nbsp; ✉️ <span style="color: #1B365D;">kihanips299@gmail.com</span>
-        </div>
-
-        <div style="background: #1B365D; padding: 8px; color: #87CEEB; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">
-            School Management Information System
+    <!-- Compact Single-Line Footer -->
+    <footer class="compact-footer no-print">
+        <div class="footer-bar">
+            <span><strong>KIHANI PRIMARY SCHOOL</strong> — Kitembeya Village, Kikyenkye Sub-County | P.O. Box 229, Ibanda</span>
+            <span>📞 0741659188 / 0775786494 &nbsp;•&nbsp; ✉️ kihanips299@gmail.com</span>
         </div>
     </footer>
 
     <script>
         function toggleSidebar() {
-            const sidebar = document.getElementById("sidebar");
-            const overlay = document.getElementById("sidebar-overlay");
-            
-            sidebar.classList.toggle("active");
-            overlay.classList.toggle("active");
+            document.getElementById("sidebar").classList.toggle("active");
+            document.getElementById("sidebar-overlay").classList.toggle("active");
         }
     </script>
 
